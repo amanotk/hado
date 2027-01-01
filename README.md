@@ -112,6 +112,25 @@ frequencies by `normalization.frequency` to recover physical frequency.
 - `two_fluid.py` — analytic cold two-fluid polynomial solver used as an
   independent validation check.
 
+## Interactive explorer
+
+The marimo explorer in `notebooks/explorer.py` provides a starting point for
+interactive exploration and molab deployment:
+
+```bash
+uv run marimo edit notebooks/explorer.py
+uv run marimo run notebooks/explorer.py
+```
+
+It currently includes presets for Langmuir damping, the electromagnetic
+ion-beam instability, and the electron temperature-anisotropy instability.
+All physics remains in the `hado` package; the notebook only builds inputs,
+calls the public API, and renders results.
+
+A repository-local `hado-marimo` skill is included under
+`.agents/skills/hado-marimo/` (also visible through `.claude/skills/`) for
+agents working on marimo notebooks in this repository.
+
 ## Physics and mathematics checks
 
 The test suite includes:

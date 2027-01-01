@@ -15,6 +15,8 @@ All documentation, code, comments, commit messages, and issues must be written i
 - `src/hado/` — new implementation.
 - `tests/` — physics, mathematics, and API validation tests.
 - `examples/` — plotting scripts and generated validation figures.
+- `notebooks/` — marimo/molab explorer notebooks.
+- `.agents/skills/` — repository-local agent skills, including `hado-marimo`.
 - `reference/pdpy/` — original upstream implementation kept locally as a reference.
   It has its own Git history and is ignored by this repository.
 
