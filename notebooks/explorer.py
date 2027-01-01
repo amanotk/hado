@@ -1,3 +1,15 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#     "marimo>=0.10",
+#     "matplotlib>=3.7",
+#     "hado",
+# ]
+#
+# [tool.uv.sources]
+# hado = { git = "https://github.com/amanotk/hado.git" }
+# ///
+
 """Interactive HADO plasma dispersion explorer.
 
 Run with marimo:
@@ -8,6 +20,10 @@ Run with marimo:
 Run non-interactively with defaults:
 
     uv run notebooks/explorer.py
+
+The PEP 723 metadata lets sandboxed environments, including molab, install
+HADO and the notebook dependencies automatically. Once HADO is published on
+PyPI, the git source entry can be removed.
 """
 
 import marimo
