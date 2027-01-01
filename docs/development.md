@@ -40,8 +40,24 @@ uv run mkdocs serve
 uv run mkdocs build --strict
 ```
 
-The GitHub Actions documentation workflow validates pull requests and deploys
-`main` to GitHub Pages.
+The GitHub Actions documentation workflow validates pull requests and pushes to
+`develop`, and deploys only `main` to GitHub Pages.
+
+## Branch workflow
+
+- `main` contains stable releases.
+- `develop` is the integration branch for the next release.
+- `feature/*` branches contain focused changes branched from `develop`, or
+  individual steps of an `experimental/*` branch.
+- `experimental/*` branches contain research and risky multi-step work.
+
+CI runs automatically on `main`, `develop`, and pull requests targeting them.
+For experimental branches, run CI manually when the branch is expected to be
+green:
+
+```bash
+gh workflow run ci --ref experimental/<topic>
+```
 
 ## Repository layout
 
