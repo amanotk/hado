@@ -1,0 +1,69 @@
+site_name: HADO
+site_description: Documentation for HADO, a plasma dispersion relation solver in Python
+site_url: !ENV [MKDOCS_SITE_URL, "https://amanotk.github.io/hado/"]
+repo_url: https://github.com/amanotk/hado
+repo_name: amanotk/hado
+edit_uri: !ENV [MKDOCS_EDIT_URI, "edit/main/docs/"]
+
+docs_dir: docs
+site_dir: site
+strict: true
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - User Guide:
+      - Notation and Units: notation.md
+      - Models: models.md
+      - Solvers and Diagnostics: solvers.md
+      - Polarization: polarization.md
+      - Interactive Explorer: explorer.md
+  - Validation and Limitations: validation.md
+  - Development: development.md
+  - API Reference:
+      - Overview: api/index.md
+      - Solvers: api/solvers.md
+      - Models: api/models.md
+      - Diagnostics: api/diagnostics.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+
+theme:
+  name: material
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.footer
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format
+            kwds:
+              mode: generic
+
+extra_javascript:
+  - assets/javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js

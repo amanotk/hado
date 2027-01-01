@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use HADO in your research, please cite this software."
+title: "HADO: plasma dispersion relation solver in Python"
+type: software
+authors:
+  - family-names: Amano
+    given-names: Takanobu
+license: BSD-3-Clause
+repository-code: https://github.com/amanotk/hado
+url: https://amanotk.github.io/hado/
+version: 0.1.0
