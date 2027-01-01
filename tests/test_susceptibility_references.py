@@ -6,7 +6,6 @@ from scipy import special
 
 import hado
 
-
 NORM = hado.Normalization()
 
 
@@ -191,15 +190,15 @@ def test_anisotropic_oblique_drift_matches_legacy_fortran_reference():
 def test_ring_bessel_harmonic_sum_convergence():
     """The ring-model harmonic sum must converge as n_max increases."""
 
-    species_kwargs = dict(
-        wp=np.sqrt(0.1),
-        wc=-1.0,
-        vt_para=1.0,
-        vt_perp=1.0,
-        v_ring=2.0,
-        vd=1.0,
-        integration="quad",
-    )
+    species_kwargs = {
+        "wp": np.sqrt(0.1),
+        "wc": -1.0,
+        "vt_para": 1.0,
+        "vt_perp": 1.0,
+        "v_ring": 2.0,
+        "vd": 1.0,
+        "integration": "quad",
+    }
     wave = hado.Wave(k=2.0, theta_deg=60.0)
     omega = 1.2 + 0.15j
     n_max_values = [2, 4, 6, 8, 12, 16, 20, 24, 32]

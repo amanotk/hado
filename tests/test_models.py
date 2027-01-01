@@ -3,7 +3,6 @@ import pytest
 
 import hado
 
-
 NORM = hado.Normalization()
 
 
@@ -152,9 +151,15 @@ def test_ring_global_cyclotron_sign_invariance():
 
 
 def test_ring_tensor_reference_and_quadrature_convergence():
-    kwargs = dict(
-        wp=1.0, wc=-0.7, vt_para=0.3, vt_perp=0.25, v_ring=0.4, vd=0.1, n_max=6
-    )
+    kwargs = {
+        "wp": 1.0,
+        "wc": -0.7,
+        "vt_para": 0.3,
+        "vt_perp": 0.25,
+        "v_ring": 0.4,
+        "vd": 0.1,
+        "n_max": 6,
+    }
     k = np.hypot(0.6, 0.25)
     theta = np.degrees(np.arctan2(0.25, 0.6))
     z = 1.1 + 0.05j

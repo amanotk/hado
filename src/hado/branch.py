@@ -90,14 +90,14 @@ class Branch:
                 f"{comment} {'value':>23s} {'real(omega)':>23s} "
                 f"{'imag(omega)':>23s} {'residual':>23s} converged\n"
             )
-            for index in range(len(self)):
-                handle.write(
-                    f"{values[index]:23.15e} "
-                    f"{self.omega[index].real:23.15e} "
-                    f"{self.omega[index].imag:23.15e} "
-                    f"{self.residual[index]:23.15e} "
-                    f"{bool(self.converged[index])}\n"
-                )
+            handle.writelines(
+                f"{values[index]:23.15e} "
+                f"{self.omega[index].real:23.15e} "
+                f"{self.omega[index].imag:23.15e} "
+                f"{self.residual[index]:23.15e} "
+                f"{bool(self.converged[index])}\n"
+                for index in range(len(self))
+            )
 
 
 def _wave_with_parameter(seed_wave: Wave, parameter: str, value: float) -> Wave:

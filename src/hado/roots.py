@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import cmath
 import math
-from typing import Callable, Literal
 import warnings
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal
 
 from scipy import optimize
 
