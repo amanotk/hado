@@ -17,13 +17,29 @@ and issues.
 
 ## Installation for development
 
+The project is managed with uv:
+
 ```bash
-python3 -m pip install -e ".[dev]"
-python3 -m pytest
+uv sync
+uv run pytest
 ```
 
 Runtime dependencies are NumPy and SciPy. There is no required Fortran or
-compiled extension.
+compiled extension. Development tools, including pytest, marimo, and
+matplotlib, are installed by `uv sync` from the `dev` dependency group.
+
+To build distributions:
+
+```bash
+uv build
+```
+
+For a pip-based editable install without the uv workflow:
+
+```bash
+python3 -m pip install -e .
+python3 -m pip install pytest marimo matplotlib
+```
 
 ## Quick example
 
