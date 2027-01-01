@@ -3,11 +3,8 @@
 # dependencies = [
 #     "marimo>=0.10",
 #     "matplotlib>=3.7",
-#     "hado",
+#     "hado @ https://amanotk.github.io/hado/assets/wheels/hado-0.1.0-py3-none-any.whl",
 # ]
-#
-# [tool.uv.sources]
-# hado = { git = "https://github.com/amanotk/hado.git" }
 # ///
 
 """Interactive HADO plasma dispersion explorer.
@@ -22,8 +19,9 @@ Run non-interactively with defaults:
     uv run notebooks/explorer.py
 
 The PEP 723 metadata lets sandboxed environments, including molab, install
-HADO and the notebook dependencies automatically. Once HADO is published on
-PyPI, the git source entry can be removed.
+HADO and the notebook dependencies automatically. The wheel is hosted on the
+documentation site for WebAssembly/Pyodide compatibility; once HADO is
+published on PyPI, the URL dependency can be replaced by ``hado>=0.1.0``.
 """
 
 import marimo

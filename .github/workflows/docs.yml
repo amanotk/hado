@@ -64,6 +64,9 @@ jobs:
           MKDOCS_EDIT_URI: edit/main/docs/
         run: uv run mkdocs build --strict
 
+      - name: Build HADO wheel for WebAssembly notebook
+        run: uv build --wheel --out-dir site/assets/wheels
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
