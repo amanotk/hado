@@ -25,14 +25,6 @@ from ._util import (
 )
 
 
-def _bessel_j(n: np.ndarray, x) -> np.ndarray:
-    return special.jv(n, x)
-
-
-def _bessel_j_derivative(n: np.ndarray, x) -> np.ndarray:
-    return 0.5 * (special.jv(n - 1.0, x) - special.jv(n + 1.0, x))
-
-
 @dataclass(frozen=True)
 class _PreparedMagnetizedRingKineticEM(PreparedTensor):
     wp2: float
@@ -66,64 +58,63 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
         ww_expanded = ww[..., np.newaxis]
         zeta = ww_expanded - vd - nn / k_para_scaled
         eta = ww_expanded - nn / k_para_scaled
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            zn1 = plasma_z(zeta, sig)
-            zn2 = plasma_zp(zeta, sig)
+        zn1 = plasma_z(zeta, sig)
+        zn2 = plasma_zp(zeta, sig)
 
-            xx = -np.sum(
-                (nn**2 / k_perp_scaled**2)
-                * (tau**2 * self.an1 * zn2 - 2.0 * nn / k_para_scaled * self.an2 * zn1),
-                axis=-1,
-            )
-            xy = -np.sum(
-                1.0j
-                * nn
-                / k_perp_scaled
-                * (tau**2 * self.bn1 * zn2 - 2.0 * nn / k_para_scaled * self.bn2 * zn1),
-                axis=-1,
-            )
-            xz = -np.sum(
-                nn
-                / k_perp_scaled
-                * (
-                    tau * eta * self.an1 * zn2
-                    - 2.0 / tau * nn / k_para_scaled * eta * self.an2 * zn1
-                ),
-                axis=-1,
-            )
-            yy = -np.sum(
-                tau**2 * self.cn1 * zn2 - 2.0 * nn / k_para_scaled * self.cn2 * zn1,
-                axis=-1,
-            )
-            yz = np.sum(
-                1.0j
-                * (
-                    tau * eta * self.bn1 * zn2
-                    - 2.0 / tau * nn / k_para_scaled * eta * self.bn2 * zn1
-                ),
-                axis=-1,
-            )
-            zz = -np.sum(
-                eta**2
-                * (self.an1 * zn2 - 2.0 / tau**2 * nn / k_para_scaled * self.an2 * zn1),
-                axis=-1,
-            )
+        xx = -np.sum(
+            (nn**2 / k_perp_scaled**2)
+            * (tau**2 * self.an1 * zn2 - 2.0 * nn / k_para_scaled * self.an2 * zn1),
+            axis=-1,
+        )
+        xy = -np.sum(
+            1.0j
+            * nn
+            / k_perp_scaled
+            * (tau**2 * self.bn1 * zn2 - 2.0 * nn / k_para_scaled * self.bn2 * zn1),
+            axis=-1,
+        )
+        xz = -np.sum(
+            nn
+            / k_perp_scaled
+            * (
+                tau * eta * self.an1 * zn2
+                - 2.0 / tau * nn / k_para_scaled * eta * self.an2 * zn1
+            ),
+            axis=-1,
+        )
+        yy = -np.sum(
+            tau**2 * self.cn1 * zn2 - 2.0 * nn / k_para_scaled * self.cn2 * zn1,
+            axis=-1,
+        )
+        yz = np.sum(
+            1.0j
+            * (
+                tau * eta * self.bn1 * zn2
+                - 2.0 / tau * nn / k_para_scaled * eta * self.bn2 * zn1
+            ),
+            axis=-1,
+        )
+        zz = -np.sum(
+            eta**2
+            * (self.an1 * zn2 - 2.0 / tau**2 * nn / k_para_scaled * self.an2 * zn1),
+            axis=-1,
+        )
 
-            xx = xx - 1.0
-            xz = xz + self.k_perp / self.k_para
-            yy = yy - 1.0
-            zz = zz - (self.k_perp / self.k_para) ** 2
-            tensor = make_tensor(
-                xx,
-                xy,
-                xz,
-                -xy,
-                yy,
-                yz,
-                xz,
-                -yz,
-                zz,
-            )
+        xx = xx - 1.0
+        xz = xz + self.k_perp / self.k_para
+        yy = yy - 1.0
+        zz = zz - (self.k_perp / self.k_para) ** 2
+        tensor = make_tensor(
+            xx,
+            xy,
+            xz,
+            -xy,
+            yy,
+            yz,
+            xz,
+            -yz,
+            zz,
+        )
         return tensor * self.wp2
 
 
@@ -249,26 +240,30 @@ class MagnetizedRingKineticEM(Species):
         xmin: float,
         xmax: float,
     ) -> tuple[np.ndarray, ...]:
-        def integrate_vector(func) -> np.ndarray:
-            value, _ = integrate.quad_vec(func, xmin, xmax)
-            return np.asarray(value, dtype=np.float64)
+        orders = np.arange(
+            harmonics[0] - 1.0,
+            harmonics[-1] + 2.0,
+            dtype=np.float64,
+        )
 
-        def j1(x):
-            return _bessel_j(harmonics, a * x)
+        def integrand(x):
+            values = special.jv(orders, a * x)
+            j1 = values[1:-1]
+            j2 = 0.5 * (values[:-2] - values[2:])
+            gaussian = np.exp(-((x - b) ** 2))
+            return np.array(
+                [
+                    j1 * j1 * gaussian * x,
+                    j1 * j1 * gaussian * (x - b),
+                    j1 * j2 * gaussian * x * x,
+                    j1 * j2 * gaussian * (x - b) * x,
+                    j2 * j2 * gaussian * x * x**2,
+                    j2 * j2 * gaussian * (x - b) * x**2,
+                ]
+            )
 
-        def j2(x):
-            return _bessel_j_derivative(harmonics, a * x)
-
-        def gaussian(x):
-            return np.exp(-((x - b) ** 2))
-
-        an1 = integrate_vector(lambda x: j1(x) ** 2 * gaussian(x) * x)
-        an2 = integrate_vector(lambda x: j1(x) ** 2 * gaussian(x) * (x - b))
-        bn1 = integrate_vector(lambda x: j1(x) * j2(x) * gaussian(x) * x * x)
-        bn2 = integrate_vector(lambda x: j1(x) * j2(x) * gaussian(x) * (x - b) * x)
-        cn1 = integrate_vector(lambda x: j2(x) ** 2 * gaussian(x) * x * x**2)
-        cn2 = integrate_vector(lambda x: j2(x) ** 2 * gaussian(x) * (x - b) * x**2)
-        return an1, an2, bn1, bn2, cn1, cn2
+        value, _ = integrate.quad_vec(integrand, xmin, xmax)
+        return tuple(np.asarray(value[index], dtype=np.float64) for index in range(6))
 
     def _integrate_simpson(
         self,
@@ -279,10 +274,15 @@ class MagnetizedRingKineticEM(Species):
         xmax: float,
     ) -> tuple[np.ndarray, ...]:
         x = np.linspace(xmin, xmax, self.n_samples)
-        n_grid = harmonics[:, np.newaxis]
+        orders = np.arange(
+            harmonics[0] - 1.0,
+            harmonics[-1] + 2.0,
+            dtype=np.float64,
+        )
         x_grid = x[np.newaxis, :]
-        j1 = _bessel_j(n_grid, a * x_grid)
-        j2 = _bessel_j_derivative(n_grid, a * x_grid)
+        values = special.jv(orders[:, np.newaxis], a * x_grid)
+        j1 = values[1:-1]
+        j2 = 0.5 * (values[:-2] - values[2:])
         gaussian = np.exp(-((x_grid - b) ** 2))
         ja = j1 * j1 * gaussian
         jb = j1 * j2 * gaussian

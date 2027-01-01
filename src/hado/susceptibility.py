@@ -16,6 +16,8 @@ ResponseKind: TypeAlias = Literal["scalar", "tensor"]
 def as_complex_array(value) -> np.ndarray:
     """Convert a scalar or array-like to a complex128 NumPy array."""
 
+    if isinstance(value, np.ndarray) and value.dtype == np.complex128:
+        return value
     return np.asarray(value, dtype=np.complex128)
 
 
@@ -27,6 +29,29 @@ def make_tensor(xx, xy, xz, yx, yy, yz, zx, zy, zz) -> np.ndarray:
     shape ``omega.shape + (3, 3)``.
     """
 
+    if (
+        np.ndim(xx) == 0
+        and np.ndim(xy) == 0
+        and np.ndim(xz) == 0
+        and np.ndim(yx) == 0
+        and np.ndim(yy) == 0
+        and np.ndim(yz) == 0
+        and np.ndim(zx) == 0
+        and np.ndim(zy) == 0
+        and np.ndim(zz) == 0
+    ):
+        tensor = np.empty((3, 3), dtype=np.complex128)
+        tensor[0, 0] = xx
+        tensor[0, 1] = xy
+        tensor[0, 2] = xz
+        tensor[1, 0] = yx
+        tensor[1, 1] = yy
+        tensor[1, 2] = yz
+        tensor[2, 0] = zx
+        tensor[2, 1] = zy
+        tensor[2, 2] = zz
+        return tensor
+
     components = [
         np.asarray(component, dtype=np.complex128)
         for component in (xx, xy, xz, yx, yy, yz, zx, zy, zz)
@@ -36,7 +61,7 @@ def make_tensor(xx, xy, xz, yx, yy, yz, zx, zy, zz) -> np.ndarray:
     index = 0
     for row in range(3):
         for col in range(3):
-            tensor[..., row, col] = np.broadcast_to(components[index], shape)
+            tensor[..., row, col] = components[index]
             index += 1
     return tensor
 

@@ -13,7 +13,6 @@ from ..special import (
     plasma_z,
     plasma_zp,
     scaled_iv,
-    scaled_ivp,
 )
 from ..susceptibility import (
     PreparedTensor,
@@ -31,6 +30,19 @@ from ._util import (
 )
 
 
+def _bessel_harmonic_arrays(
+    n_max: int, rho: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return harmonic indices, scaled I_n, and its scaled derivative."""
+
+    orders = np.arange(-n_max - 1, n_max + 2, dtype=np.float64)
+    values = np.asarray(scaled_iv(orders, rho), dtype=np.float64)
+    harmonics = np.arange(-n_max, n_max + 1, dtype=np.float64)
+    e1 = values[1:-1]
+    e2 = 0.5 * (values[:-2] + values[2:])
+    return harmonics, e1, e2
+
+
 @dataclass(frozen=True)
 class _PreparedMagnetizedColdEM(PreparedTensor):
     k_para: float
@@ -41,27 +53,26 @@ class _PreparedMagnetizedColdEM(PreparedTensor):
 
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            wd = z - self.k_para * self.vd
-            denominator = self.wc**2 - wd**2
-            q = self.wp2 / denominator
-            k_perp_vd = self.k_perp * self.vd
-            xx = (wd**2) * q
-            xy = 1j * wd * self.wc * q
-            xz = wd * k_perp_vd * q
-            yz = -1j * self.wc * k_perp_vd * q
-            zz = -(self.wp2 * z**2) / (wd**2) + q * (k_perp_vd**2)
-            return make_tensor(
-                xx,
-                xy,
-                xz,
-                -xy,
-                xx,
-                yz,
-                xz,
-                -yz,
-                zz,
-            )
+        wd = z - self.k_para * self.vd
+        denominator = self.wc**2 - wd**2
+        q = self.wp2 / denominator
+        k_perp_vd = self.k_perp * self.vd
+        xx = (wd**2) * q
+        xy = 1j * wd * self.wc * q
+        xz = wd * k_perp_vd * q
+        yz = -1j * self.wc * k_perp_vd * q
+        zz = -(self.wp2 * z**2) / (wd**2) + q * (k_perp_vd**2)
+        return make_tensor(
+            xx,
+            xy,
+            xz,
+            -xy,
+            xx,
+            yz,
+            xz,
+            -yz,
+            zz,
+        )
 
 
 @dataclass(frozen=True)
@@ -123,18 +134,16 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
     v0: float
     harmonics: np.ndarray
     e1: np.ndarray
-    e2: np.ndarray
     e3: np.ndarray
 
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            if self.mode == "parallel":
-                tensor = self._parallel(z)
-            elif self.mode == "perpendicular":
-                tensor = self._perpendicular(z)
-            else:
-                tensor = self._oblique(z)
+        if self.mode == "parallel":
+            tensor = self._parallel(z)
+        elif self.mode == "perpendicular":
+            tensor = self._perpendicular(z)
+        else:
+            tensor = self._oblique(z)
         return tensor * self.wp2
 
     def _parallel(self, z: np.ndarray) -> np.ndarray:
@@ -309,7 +318,6 @@ class MagnetizedKineticEM(Species):
                 v0=vd / vt,
                 harmonics=harmonics,
                 e1=empty,
-                e2=empty,
                 e3=empty,
             )
 
@@ -318,9 +326,7 @@ class MagnetizedKineticEM(Species):
             raise ValueError(
                 "failed to compute a positive finite rho = (k_perp vt / wc)^2"
             )
-        harmonics = np.arange(-self.n_max, self.n_max + 1, dtype=np.float64)
-        e1 = np.asarray(scaled_iv(harmonics, rho), dtype=np.float64)
-        e2 = np.asarray(scaled_ivp(harmonics, rho), dtype=np.float64)
+        harmonics, e1, e2 = _bessel_harmonic_arrays(self.n_max, rho)
         e3 = e1 - e2
         p = SQRT_2 * wave.k_para * vt if mode == "oblique" else 0.0
         return _PreparedMagnetizedKineticEM(
@@ -339,7 +345,6 @@ class MagnetizedKineticEM(Species):
             v0=vd / vt,
             harmonics=harmonics,
             e1=e1,
-            e2=e2,
             e3=e3,
         )
 
@@ -364,16 +369,14 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
     sign_wc: float
     harmonics: np.ndarray
     e1: np.ndarray
-    e2: np.ndarray
     e3: np.ndarray
 
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            if self.mode == "parallel":
-                tensor = self._parallel(z)
-            else:
-                tensor = self._oblique(z)
+        if self.mode == "parallel":
+            tensor = self._parallel(z)
+        else:
+            tensor = self._oblique(z)
         return tensor * self.wp2
 
     def _parallel(self, z: np.ndarray) -> np.ndarray:
@@ -522,7 +525,6 @@ class MagnetizedAnisotropicKineticEM(Species):
                 sign_wc=sign_wc,
                 harmonics=n_placeholder,
                 e1=empty,
-                e2=empty,
                 e3=empty,
             )
 
@@ -531,9 +533,7 @@ class MagnetizedAnisotropicKineticEM(Species):
             raise ValueError(
                 "failed to compute a positive finite rho = (k_perp vt_perp / wc)^2"
             )
-        harmonics = np.arange(-self.n_max, self.n_max + 1, dtype=np.float64)
-        e1 = np.asarray(scaled_iv(harmonics, rho), dtype=np.float64)
-        e2 = np.asarray(scaled_ivp(harmonics, rho), dtype=np.float64)
+        harmonics, e1, e2 = _bessel_harmonic_arrays(self.n_max, rho)
         e3 = e1 - e2
         return _PreparedMagnetizedAnisotropicKineticEM(
             mode=mode,
@@ -554,6 +554,5 @@ class MagnetizedAnisotropicKineticEM(Species):
             sign_wc=sign_wc,
             harmonics=harmonics,
             e1=e1,
-            e2=e2,
             e3=e3,
         )

@@ -28,10 +28,13 @@ class _PreparedUnmagnetizedKineticES(PreparedScalar):
     sign_k: float
 
     def evaluate(self, omega) -> np.ndarray:
-        z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        if np.ndim(omega) == 0:
+            z = complex(omega)
             xi = (z - self.k_vd) * self.p
-            return self.q * plasma_zp(xi, self.sign_k) * z**2
+            return self.q * plasma_zp(xi, self.sign_k) * z * z
+        z = as_complex_array(omega)
+        xi = (z - self.k_vd) * self.p
+        return self.q * plasma_zp(xi, self.sign_k) * z**2
 
 
 @dataclass(frozen=True)
@@ -84,34 +87,33 @@ class _PreparedUnmagnetizedKineticEM(PreparedTensor):
 
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            w = z - self.k * self.vd
-            xi = w * self.p
-            z1 = plasma_z(xi, self.sign_k)
-            z2 = plasma_zp(xi, self.sign_k)
-            xi_v1 = xi + self.v1
+        w = z - self.k * self.vd
+        xi = w * self.p
+        z1 = plasma_z(xi, self.sign_k)
+        z2 = plasma_zp(xi, self.sign_k)
+        xi_v1 = xi + self.v1
 
-            a = -(xi_v1**2) * z2
-            b = xi * z1
+        a = -(xi_v1**2) * z2
+        b = xi * z1
 
-            st2 = self.st**2
-            ct2 = self.ct**2
-            sct = self.st * self.ct
-            xx = a * st2 + b * ct2
-            yy = b
-            zz = a * ct2 + b * st2
-            xz = (a - b) * sct
-            tensor = make_tensor(
-                xx,
-                0.0,
-                xz,
-                0.0,
-                yy,
-                0.0,
-                xz,
-                0.0,
-                zz,
-            )
+        st2 = self.st**2
+        ct2 = self.ct**2
+        sct = self.st * self.ct
+        xx = a * st2 + b * ct2
+        yy = b
+        zz = a * ct2 + b * st2
+        xz = (a - b) * sct
+        tensor = make_tensor(
+            xx,
+            0.0,
+            xz,
+            0.0,
+            yy,
+            0.0,
+            xz,
+            0.0,
+            zz,
+        )
         return tensor * self.wp2
 
 

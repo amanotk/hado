@@ -34,9 +34,8 @@ class _PreparedParallelColdEM(PreparedScalar):
 
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            wd = z - self.k * self.vd
-            return -(self.wp2) * wd / (wd + self.wc)
+        wd = z - self.k * self.vd
+        return -(self.wp2) * wd / (wd + self.wc)
 
 
 @dataclass(frozen=True)
@@ -81,11 +80,10 @@ class _PreparedParallelKineticEM(PreparedScalar):
 
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            wd = z - self.k * self.vd
-            x = wd / self.kk
-            y = (wd + self.wc) / self.kk
-            return self.wp2 * x * plasma_z(y, self.sign_k)
+        wd = z - self.k * self.vd
+        x = wd / self.kk
+        y = (wd + self.wc) / self.kk
+        return self.wp2 * x * plasma_z(y, self.sign_k)
 
 
 @dataclass(frozen=True)

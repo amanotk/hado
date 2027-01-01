@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import cmath
 import math
 from typing import Callable, Literal
 import warnings
 
-import numpy as np
 from scipy import optimize
 
 
@@ -55,7 +55,7 @@ def _evaluate(func: Callable[[complex], complex], z: complex) -> complex | None:
         value = complex(func(z))
     except (ArithmeticError, FloatingPointError, ValueError, OverflowError):
         return None
-    if not _finite_complex(value):
+    if not (math.isfinite(value.real) and math.isfinite(value.imag)):
         return None
     return value
 
@@ -155,7 +155,7 @@ def muller(
         b = (2.0 * q + 1.0) * f2 - ((1.0 + q) ** 2) * f1 + (q**2) * f0
         c = (1.0 + q) * f2
         discriminant = b * b - 4.0 * a * c
-        sqrt_discriminant = np.sqrt(discriminant)
+        sqrt_discriminant = cmath.sqrt(discriminant)
         candidate_1 = b + sqrt_discriminant
         candidate_2 = b - sqrt_discriminant
         p = candidate_1 if abs(candidate_1) > abs(candidate_2) else candidate_2

@@ -23,6 +23,12 @@ from .wave import Wave
 def determinant_3x3(matrix: np.ndarray) -> np.ndarray:
     """Determinant of a batch of 3x3 matrices stored in the last two axes."""
 
+    if matrix.ndim == 2:
+        return (
+            matrix[0, 0] * (matrix[1, 1] * matrix[2, 2] - matrix[1, 2] * matrix[2, 1])
+            - matrix[0, 1] * (matrix[1, 0] * matrix[2, 2] - matrix[1, 2] * matrix[2, 0])
+            + matrix[0, 2] * (matrix[1, 0] * matrix[2, 1] - matrix[1, 1] * matrix[2, 0])
+        )
     return (
         matrix[..., 0, 0]
         * (
@@ -133,6 +139,14 @@ class _PreparedElectrostatic(PreparedEquation):
         self.k_hat = k_hat
 
     def residual(self, omega) -> np.ndarray:
+        if self.response_kind == "scalar" and np.ndim(omega) == 0:
+            z = complex(omega)
+            z2 = z * z
+            total = self.prepared_species[0].evaluate(z)
+            for species in self.prepared_species[1:]:
+                total = total + species.evaluate(z)
+            return z2 + total
+
         z = as_complex_array(omega)
         z2 = z * z
         values = [species.evaluate(z) for species in self.prepared_species]
@@ -159,32 +173,32 @@ class _PreparedElectromagnetic(PreparedEquation):
         self.k_para = k_para
         self.k_perp = k_perp
         self.c_normalized = c_normalized
+        c2 = c_normalized**2
+        self._c2_kz2 = c2 * k_para * k_para
+        self._c2_kx2 = c2 * k_perp * k_perp
+        self._c2_kxkz = c2 * k_perp * k_para
+        self._c2_q2 = self._c2_kx2 + self._c2_kz2
+        self._inv_c6 = 1.0 / (c2 * c2 * c2)
 
     def dispersion_tensor(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
         z2 = z * z
-        values = [species.evaluate(z) for species in self.prepared_species]
-        total = values[0]
-        for value in values[1:]:
-            total = total + value
-        tensor = total + z2[..., np.newaxis, np.newaxis] * np.eye(3)
-
-        kx = self.k_perp
-        kz = self.k_para
-        c2 = self.c_normalized**2
-        q2 = kx * kx + kz * kz
-        tensor = tensor.copy()
-        tensor[..., 0, 0] -= c2 * kz * kz
-        tensor[..., 0, 2] += c2 * kx * kz
-        tensor[..., 1, 1] -= c2 * q2
-        tensor[..., 2, 0] += c2 * kx * kz
-        tensor[..., 2, 2] -= c2 * kx * kx
+        prepared = self.prepared_species
+        total = prepared[0].evaluate(z)
+        for species in prepared[1:]:
+            total = total + species.evaluate(z)
+        tensor = total.copy()
+        tensor[..., 0, 0] += z2 - self._c2_kz2
+        tensor[..., 0, 2] += self._c2_kxkz
+        tensor[..., 1, 1] += z2 - self._c2_q2
+        tensor[..., 2, 0] += self._c2_kxkz
+        tensor[..., 2, 2] += z2 - self._c2_kx2
         return tensor
 
     def residual(self, omega) -> np.ndarray:
         tensor = self.dispersion_tensor(omega)
         determinant = determinant_3x3(tensor)
-        return determinant / (self.c_normalized**6)
+        return determinant * self._inv_c6
 
     def electric_field(self, omega) -> np.ndarray:
         return _electric_field_from_tensor(self.dispersion_tensor(omega))
@@ -202,6 +216,15 @@ class _PreparedParallel(PreparedEquation):
         self.c_normalized = c_normalized
 
     def residual(self, omega) -> np.ndarray:
+        if np.ndim(omega) == 0:
+            z = complex(omega)
+            z2 = z * z
+            total = self.prepared_species[0].evaluate(z)
+            for species in self.prepared_species[1:]:
+                total = total + species.evaluate(z)
+            c2 = self.c_normalized**2
+            return (z2 - (self.k_para * self.c_normalized) ** 2 + total) / c2
+
         z = as_complex_array(omega)
         z2 = z * z
         values = [species.evaluate(z) for species in self.prepared_species]
@@ -306,21 +329,25 @@ class DispersionSolver(ABC):
             raise TypeError("wave must be a Wave instance")
         return wave.normalized(self.normalization)
 
+    @np.errstate(divide="ignore", invalid="ignore", over="ignore")
     def dispersion(self, wave: Wave, omega) -> np.ndarray:
         """Evaluate the scalar dispersion function at ``wave`` and ``omega``."""
 
         return self.prepare(wave).residual(omega)
 
+    @np.errstate(divide="ignore", invalid="ignore", over="ignore")
     def dispersion_tensor(self, wave: Wave, omega) -> np.ndarray:
         """Evaluate the 3x3 dispersion tensor where supported."""
 
         return self.prepare(wave).dispersion_tensor(omega)
 
+    @np.errstate(divide="ignore", invalid="ignore", over="ignore")
     def electric_field(self, wave: Wave, omega) -> np.ndarray:
         """Return the normalized electric-field eigenvector of a mode."""
 
         return self.prepare(wave).electric_field(omega)
 
+    @np.errstate(divide="ignore", invalid="ignore", over="ignore")
     def polarization(self, wave: Wave, omega) -> complex | np.ndarray:
         """Return the Gary/Stix electric-field polarization index.
 
@@ -335,6 +362,7 @@ class DispersionSolver(ABC):
         field = self.electric_field(wave, omega)
         return polarization_from_electric_field(field, omega)
 
+    @np.errstate(divide="ignore", invalid="ignore", over="ignore")
     def branch_polarization(self, branch: Branch) -> np.ndarray:
         """Compute the polarization index at every converged branch point."""
 
@@ -352,7 +380,11 @@ class DispersionSolver(ABC):
 
     @staticmethod
     def _scalar_value(value) -> complex:
-        array = np.asarray(value, dtype=np.complex128)
+        if isinstance(value, (complex, np.complexfloating)):
+            return complex(value)
+        array = np.asarray(value)
+        if array.ndim == 0:
+            return complex(array)
         if array.size != 1:
             raise ValueError("root finding requires a scalar dispersion function value")
         return complex(array.reshape(-1)[0])
@@ -360,13 +392,14 @@ class DispersionSolver(ABC):
     def _deflated_function(
         self,
         equation: PreparedEquation,
-        known_roots: Iterable[complex],
+        known: tuple[complex, ...],
     ):
-        known = tuple(complex(root) for root in known_roots)
         if not known:
+            residual = equation.residual
+            scalar_value = self._scalar_value
 
             def base_function(z: complex) -> complex:
-                return self._scalar_value(equation.residual(z))
+                return scalar_value(residual(z))
 
             return base_function
 
@@ -385,6 +418,7 @@ class DispersionSolver(ABC):
 
         return deflated
 
+    @np.errstate(divide="ignore", invalid="ignore", over="ignore")
     def find_root(
         self,
         wave: Wave,
@@ -419,8 +453,22 @@ class DispersionSolver(ABC):
             else:
                 z2 = 1.0e-3
 
-        func = self._deflated_function(equation, known_roots)
+        known = tuple(complex(root) for root in known_roots)
+        func = self._deflated_function(equation, known)
         result = find_root_with_options(func, z1, z2, options)
+
+        if not known:
+            converged = result.converged and math.isfinite(result.residual)
+            if converged == result.converged:
+                return result
+            message = result.message
+            if result.converged and not converged:
+                message = "root residual is not finite"
+            return replace(
+                result,
+                converged=converged,
+                message=message,
+            )
 
         try:
             base_residual = abs(self._scalar_value(equation.residual(result.omega)))

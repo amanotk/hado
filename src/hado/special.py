@@ -17,6 +17,24 @@ def _sign(value: float, name: str) -> float:
     raise ValueError(f"{name} must be nonzero to select the Landau contour")
 
 
+def _resolve_k_sign(k_sign: float) -> float:
+    if k_sign == 1.0:
+        return 1.0
+    if k_sign == -1.0:
+        return -1.0
+    return _sign(float(k_sign), "k_sign")
+
+
+def _complex_argument(z):
+    if isinstance(z, np.ndarray):
+        if z.ndim == 0:
+            return complex(z)
+        if z.dtype != np.complex128:
+            return z.astype(np.complex128, copy=False)
+        return z
+    return complex(z)
+
+
 def plasma_z(z, k_sign: float = 1.0):
     """Plasma dispersion function :math:`Z(\\zeta)`.
 
@@ -27,8 +45,12 @@ def plasma_z(z, k_sign: float = 1.0):
     the opposite side of the real axis.
     """
 
-    s = _sign(float(k_sign), "k_sign")
-    z = np.asarray(z, dtype=np.complex128)
+    s = _resolve_k_sign(k_sign)
+    z = _complex_argument(z)
+    if s == 1.0:
+        return 1j * SQRT_PI * special.wofz(z)
+    if s == -1.0:
+        return -1j * SQRT_PI * special.wofz(-z)
     return 1j * SQRT_PI * s * special.wofz(s * z)
 
 
@@ -38,8 +60,15 @@ def plasma_zp(z, k_sign: float = 1.0):
     Uses the identity ``Z'(z) = -2 * (1 + z * Z(z))``.
     """
 
-    z = np.asarray(z, dtype=np.complex128)
-    return -2.0 * (1.0 + z * plasma_z(z, k_sign))
+    s = _resolve_k_sign(k_sign)
+    z = _complex_argument(z)
+    if s == 1.0:
+        value = 1j * SQRT_PI * special.wofz(z)
+    elif s == -1.0:
+        value = -1j * SQRT_PI * special.wofz(-z)
+    else:
+        value = 1j * SQRT_PI * s * special.wofz(s * z)
+    return -2.0 * (1.0 + z * value)
 
 
 def scaled_iv(n, x):
