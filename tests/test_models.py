@@ -1,14 +1,14 @@
 import numpy as np
 import pytest
 
-import pdpy
+import hado
 
 
-NORM = pdpy.Normalization()
+NORM = hado.Normalization()
 
 
 def prepare(species, k, theta_deg, normalization=NORM):
-    wave = pdpy.Wave(k=k, theta_deg=theta_deg)
+    wave = hado.Wave(k=k, theta_deg=theta_deg)
     return species.prepare(wave.normalized(normalization), normalization)
 
 
@@ -18,9 +18,9 @@ def test_cold_kinetic_limit_with_drift_and_oblique_k():
     k = np.hypot(k_parallel, k_perp)
     theta = np.degrees(np.arctan2(k_perp, k_parallel))
     z = 1.1 + 0.12j
-    cold = prepare(pdpy.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k, theta)(z)
+    cold = prepare(hado.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k, theta)(z)
     kinetic = prepare(
-        pdpy.MagnetizedKineticEM(wp=wp, wc=wc, vt=1.0e-4, vd=vd, n_max=10),
+        hado.MagnetizedKineticEM(wp=wp, wc=wc, vt=1.0e-4, vd=vd, n_max=10),
         k,
         theta,
     )(z)
@@ -35,12 +35,12 @@ def test_anisotropic_oblique_drift_cold_limit(theta_deg):
     anisotropy = 3.0
     k = 0.8
     z = 1.1 + 0.12j
-    wave = pdpy.Wave(k=k, theta_deg=theta_deg)
-    cold = prepare(pdpy.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k, theta_deg)(z)
+    wave = hado.Wave(k=k, theta_deg=theta_deg)
+    cold = prepare(hado.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k, theta_deg)(z)
 
     errors = []
     for eps in (1.0e-2, 1.0e-3, 1.0e-4):
-        anisotropic = pdpy.MagnetizedAnisotropicKineticEM(
+        anisotropic = hado.MagnetizedAnisotropicKineticEM(
             wp=wp,
             wc=wc,
             vd=vd,
@@ -58,8 +58,8 @@ def test_anisotropic_oblique_drift_cold_limit(theta_deg):
 
 def test_anisotropic_reduces_to_isotropic_model():
     wp, wc, vt, vd = 1.0, -0.7, 0.35, 0.15
-    isotropic = pdpy.MagnetizedKineticEM(wp=wp, wc=wc, vt=vt, vd=vd, n_max=10)
-    anisotropic = pdpy.MagnetizedAnisotropicKineticEM(
+    isotropic = hado.MagnetizedKineticEM(wp=wp, wc=wc, vt=vt, vd=vd, n_max=10)
+    anisotropic = hado.MagnetizedAnisotropicKineticEM(
         wp=wp, wc=wc, vpa=vt, vpe=vt, vd=vd, n_max=10
     )
     z = 1.2 + 0.1j
@@ -70,7 +70,7 @@ def test_anisotropic_reduces_to_isotropic_model():
 
 
 def test_isotropic_oblique_tensor_reference():
-    species = pdpy.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.35, vd=0.15, n_max=12)
+    species = hado.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.35, vd=0.15, n_max=12)
     value = prepare(species, np.hypot(0.8, 0.4), np.degrees(np.arctan2(0.4, 0.8)))(
         1.2 + 0.1j
     )
@@ -97,7 +97,7 @@ def test_isotropic_oblique_tensor_reference():
 
 
 def test_anisotropic_oblique_tensor_reference():
-    species = pdpy.MagnetizedAnisotropicKineticEM(
+    species = hado.MagnetizedAnisotropicKineticEM(
         wp=1.0, wc=-0.8, vpa=0.3, vpe=0.5, vd=0.1, n_max=8
     )
     value = prepare(species, np.hypot(0.7, 0.4), np.degrees(np.arctan2(0.4, 0.7)))(
@@ -128,15 +128,15 @@ def test_anisotropic_oblique_tensor_reference():
 def test_ring_global_cyclotron_sign_invariance():
     """Flipping the sign of B for every species leaves the dispersion unchanged."""
 
-    wave = pdpy.Wave(k=0.1, theta_deg=20.0)
+    wave = hado.Wave(k=0.1, theta_deg=20.0)
     omega = 1.0 + 0.2j
     dispersions = []
     for sign in (1.0, -1.0):
         wc = sign * 0.3
-        background = pdpy.MagnetizedKineticEM(
+        background = hado.MagnetizedKineticEM(
             wp=np.sqrt(0.9), wc=wc, vt=1.0, vd=0.0, n_max=12
         )
-        ring = pdpy.MagnetizedRingKineticEM(
+        ring = hado.MagnetizedRingKineticEM(
             wp=np.sqrt(0.1),
             wc=wc,
             vpa=1.0,
@@ -146,7 +146,7 @@ def test_ring_global_cyclotron_sign_invariance():
             n_max=12,
             integration="quad",
         )
-        solver = pdpy.ElectromagneticSolver([background, ring], c=100.0)
+        solver = hado.ElectromagneticSolver([background, ring], c=100.0)
         dispersions.append(solver.dispersion(wave, omega))
     assert dispersions[0] == pytest.approx(dispersions[1], rel=1e-11, abs=1e-12)
 
@@ -157,10 +157,10 @@ def test_ring_tensor_reference_and_quadrature_convergence():
     theta = np.degrees(np.arctan2(0.25, 0.6))
     z = 1.1 + 0.05j
     quad = prepare(
-        pdpy.MagnetizedRingKineticEM(**kwargs, integration="quad"), k, theta
+        hado.MagnetizedRingKineticEM(**kwargs, integration="quad"), k, theta
     )(z)
     simpson = prepare(
-        pdpy.MagnetizedRingKineticEM(**kwargs, integration="simpson", n_samples=1001),
+        hado.MagnetizedRingKineticEM(**kwargs, integration="simpson", n_samples=1001),
         k,
         theta,
     )(z)
@@ -189,9 +189,9 @@ def test_ring_tensor_reference_and_quadrature_convergence():
 
 def test_tensor_symmetries_and_array_frequency_shape():
     species_list = [
-        pdpy.MagnetizedColdEM(wp=1.0, wc=-0.7, vd=0.2),
-        pdpy.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.2, vd=0.1, n_max=5),
-        pdpy.MagnetizedAnisotropicKineticEM(
+        hado.MagnetizedColdEM(wp=1.0, wc=-0.7, vd=0.2),
+        hado.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.2, vd=0.1, n_max=5),
+        hado.MagnetizedAnisotropicKineticEM(
             wp=1.0, wc=-0.7, vpa=0.2, vpe=0.3, vd=0.1, n_max=5
         ),
     ]
@@ -209,23 +209,23 @@ def test_tensor_symmetries_and_array_frequency_shape():
 def test_unmagnetized_em_cold_limit_parallel_drift():
     wp, vd = 1.0, 0.25
     z = 1.2 + 0.1j
-    kinetic = prepare(pdpy.UnmagnetizedKineticEM(wp=wp, vt=1.0e-4, vd=vd), 0.8, 0.0)(z)
-    cold = prepare(pdpy.MagnetizedColdEM(wp=wp, wc=0.0, vd=vd), 0.8, 0.0)(z)
+    kinetic = prepare(hado.UnmagnetizedKineticEM(wp=wp, vt=1.0e-4, vd=vd), 0.8, 0.0)(z)
+    cold = prepare(hado.MagnetizedColdEM(wp=wp, wc=0.0, vd=vd), 0.8, 0.0)(z)
     assert kinetic == pytest.approx(cold, rel=2e-5, abs=2e-5)
 
 
 def test_parallel_kinetic_cold_limit():
     wp, wc, vd = 1.0, -0.7, 0.15
     z = 1.2 + 0.1j
-    kinetic = prepare(pdpy.ParallelKineticEM(wp=wp, wc=wc, vt=1.0e-4, vd=vd), 0.8, 0.0)(
+    kinetic = prepare(hado.ParallelKineticEM(wp=wp, wc=wc, vt=1.0e-4, vd=vd), 0.8, 0.0)(
         z
     )
-    cold = prepare(pdpy.ParallelColdEM(wp=wp, wc=wc, vd=vd), 0.8, 0.0)(z)
+    cold = prepare(hado.ParallelColdEM(wp=wp, wc=wc, vd=vd), 0.8, 0.0)(z)
     assert kinetic == pytest.approx(cold, rel=2e-5, abs=2e-5)
 
 
 def test_unmagnetized_es_cold_limit():
-    species = pdpy.UnmagnetizedKineticES(wp=1.0, vt=1.0e-4, vd=0.2)
+    species = hado.UnmagnetizedKineticES(wp=1.0, vt=1.0e-4, vd=0.2)
     k = 0.8
     z = 1.2 + 0.1j
     value = prepare(species, k, 0.0)(z)
@@ -235,7 +235,7 @@ def test_unmagnetized_es_cold_limit():
 
 
 def test_scalar_frequency_array_shape():
-    species = pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.2)
+    species = hado.UnmagnetizedKineticES(wp=1.0, vt=0.2)
     prepared = prepare(species, 0.5, 0.0)
     omega = np.array([0.8 + 0.01j, 1.0 - 0.02j])
     assert prepared(omega).shape == omega.shape
@@ -244,25 +244,25 @@ def test_scalar_frequency_array_shape():
 
 def test_invalid_parameter_and_propagation_modes():
     with pytest.raises(ValueError):
-        pdpy.MagnetizedKineticEM(wp=1.0, wc=0.0, vt=0.2)
+        hado.MagnetizedKineticEM(wp=1.0, wc=0.0, vt=0.2)
     with pytest.raises(ValueError):
-        pdpy.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.0)
+        hado.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.0)
     with pytest.raises(ValueError):
-        pdpy.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.2, n_max=-1)
+        hado.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.2, n_max=-1)
     with pytest.raises(ValueError):
-        pdpy.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.2, mode="bad")
-    species = pdpy.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.2)
+        hado.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.2, mode="bad")
+    species = hado.MagnetizedKineticEM(wp=1.0, wc=-1.0, vt=0.2)
     with pytest.raises(ValueError):
         prepare(species, 0.0, 0.0)
     with pytest.raises(ValueError):
-        prepare(pdpy.ParallelColdEM(wp=1.0, wc=-1.0), 0.5, 30.0)
+        prepare(hado.ParallelColdEM(wp=1.0, wc=-1.0), 0.5, 30.0)
     with pytest.raises(ValueError):
         prepare(
-            pdpy.MagnetizedAnisotropicKineticEM(wp=1.0, wc=-1.0, vpa=0.2, vpe=0.3),
+            hado.MagnetizedAnisotropicKineticEM(wp=1.0, wc=-1.0, vpa=0.2, vpe=0.3),
             0.5,
             90.0,
         )
     with pytest.raises(ValueError):
-        pdpy.MagnetizedRingKineticEM(
+        hado.MagnetizedRingKineticEM(
             wp=1.0, wc=-1.0, vpa=0.2, vpe=0.3, vr=0.4, integration="bad"
         )

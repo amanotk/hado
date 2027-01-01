@@ -120,7 +120,7 @@ class UnmagnetizedKineticEM(Species):
     """Unmagnetized kinetic electromagnetic susceptibility.
 
     The drift is taken parallel to the wave vector, matching the original
-    ``pdpy`` model. For a warm drifting Maxwellian the tensor is evaluated in
+    implementation. For a warm drifting Maxwellian the tensor is evaluated in
     the frame with the wave vector along x and then rotated into the x-z frame
     of the solver.
 

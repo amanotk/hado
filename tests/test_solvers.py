@@ -1,18 +1,18 @@
 import numpy as np
 import pytest
 
-import pdpy
-from pdpy.roots import RootOptions
+import hado
+from hado.roots import RootOptions
 
 
 def langmuir_solver():
-    species = pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.5, vd=0.0)
-    return pdpy.ElectrostaticSolver([species])
+    species = hado.UnmagnetizedKineticES(wp=1.0, vt=0.5, vd=0.0)
+    return hado.ElectrostaticSolver([species])
 
 
 def test_langmuir_landau_damping_and_multiple_seeds():
     solver = langmuir_solver()
-    wave = pdpy.Wave(k=0.5)
+    wave = hado.Wave(k=0.5)
     result = solver.find_root(wave, 1.1 - 0.002j)
     assert result.converged
     assert result.residual < 1e-10
@@ -35,7 +35,7 @@ def test_langmuir_landau_damping_and_multiple_seeds():
 
 def test_muller_secant_and_scipy_newton_agree():
     solver = langmuir_solver()
-    wave = pdpy.Wave(k=0.5)
+    wave = hado.Wave(k=0.5)
     roots = [
         solver.find_root(
             wave,
@@ -51,22 +51,22 @@ def test_muller_secant_and_scipy_newton_agree():
 
 
 def test_normalization_scaling():
-    normalized_solver = pdpy.ElectrostaticSolver(
-        [pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.2)]
+    normalized_solver = hado.ElectrostaticSolver(
+        [hado.UnmagnetizedKineticES(wp=1.0, vt=0.2)]
     )
-    root_normalized = normalized_solver.find_root(pdpy.Wave(k=0.5), 1.0)
+    root_normalized = normalized_solver.find_root(hado.Wave(k=0.5), 1.0)
     assert root_normalized.converged
 
     frequency = 3.0
     velocity = 2.0
-    normalization = pdpy.Normalization(frequency=frequency, velocity=velocity)
-    physical_solver = pdpy.ElectrostaticSolver(
-        [pdpy.UnmagnetizedKineticES(wp=1.0 * frequency, vt=0.2 * velocity)],
+    normalization = hado.Normalization(frequency=frequency, velocity=velocity)
+    physical_solver = hado.ElectrostaticSolver(
+        [hado.UnmagnetizedKineticES(wp=1.0 * frequency, vt=0.2 * velocity)],
         normalization=normalization,
     )
     k_physical = 0.5 * frequency / velocity
     root_physical = physical_solver.find_root(
-        pdpy.Wave(k=k_physical), root_normalized.omega
+        hado.Wave(k=k_physical), root_normalized.omega
     )
     assert root_physical.converged
     # Root frequencies are returned in the solver's normalized frequency unit.
@@ -85,10 +85,10 @@ def ion_beam_solver():
     wce = -wci * mass_ratio
     wpe = wpi * np.sqrt(mass_ratio / ni)
     vte = 0.5 * np.sqrt(mass_ratio * ni)
-    core = pdpy.MagnetizedKineticEM(wp=wpi, wc=wci, vt=vti, n_max=20)
-    beam = pdpy.MagnetizedKineticEM(wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=20)
-    electron = pdpy.MagnetizedKineticEM(wp=wpe, wc=wce, vt=vte, n_max=20)
-    return pdpy.ElectromagneticSolver(
+    core = hado.MagnetizedKineticEM(wp=wpi, wc=wci, vt=vti, n_max=20)
+    beam = hado.MagnetizedKineticEM(wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=20)
+    electron = hado.MagnetizedKineticEM(wp=wpe, wc=wce, vt=vte, n_max=20)
+    return hado.ElectromagneticSolver(
         [electron, core, beam],
         names=["electron", "core ion", "beam ion"],
         c=wpi / wci,
@@ -98,7 +98,7 @@ def ion_beam_solver():
 
 def test_ion_beam_instability_seed_and_branch_tracing():
     solver = ion_beam_solver()
-    wave = pdpy.Wave(k=0.1, theta_deg=0.1)
+    wave = hado.Wave(k=0.1, theta_deg=0.1)
     seeds = solver.search_seeds(
         wave, real_guesses=[0.1209019], imag_guesses=[0.0884364]
     )
@@ -133,13 +133,13 @@ def electron_anisotropy_solver():
     wci = -wce / mass_ratio
     via = vea / np.sqrt(mass_ratio)
     vie = via
-    electron = pdpy.MagnetizedAnisotropicKineticEM(
+    electron = hado.MagnetizedAnisotropicKineticEM(
         wp=wpe, wc=wce, vpa=vea, vpe=vee, n_max=20
     )
-    ion = pdpy.MagnetizedAnisotropicKineticEM(
+    ion = hado.MagnetizedAnisotropicKineticEM(
         wp=wpi, wc=wci, vpa=via, vpe=vie, n_max=20
     )
-    return pdpy.ElectromagneticSolver(
+    return hado.ElectromagneticSolver(
         [electron, ion],
         c=c,
         root_options=RootOptions(abs_tol=1e-14, rel_tol=1e-14),
@@ -148,7 +148,7 @@ def electron_anisotropy_solver():
 
 def test_electron_anisotropy_instability_seed_and_branch_tracing():
     solver = electron_anisotropy_solver()
-    wave = pdpy.Wave(k=1.1, theta_deg=5.0)
+    wave = hado.Wave(k=1.1, theta_deg=5.0)
     seeds = solver.search_seeds(wave, real_guesses=[0.12], imag_guesses=[0.0])
     assert len(seeds) == 1
     seed = seeds[0]
@@ -162,9 +162,9 @@ def test_electron_anisotropy_instability_seed_and_branch_tracing():
     assert branch_theta.parameter == "theta_deg"
     assert branch_theta.values[0] == 0.0
 
-    parallel_seed = pdpy.Seed(
+    parallel_seed = hado.Seed(
         omega=branch_theta.omega[0],
-        wave=pdpy.Wave(k=seed.wave.k, theta_deg=0.0),
+        wave=hado.Wave(k=seed.wave.k, theta_deg=0.0),
         residual=branch_theta.residual[0],
     )
     branch_k = solver.trace(parallel_seed, "k", np.linspace(1.0, 2.0, 11))
@@ -173,7 +173,7 @@ def test_electron_anisotropy_instability_seed_and_branch_tracing():
 
 def test_trace_ordering_single_point_and_validation(tmp_path):
     solver = langmuir_solver()
-    seed = solver.search_seeds(pdpy.Wave(0.5), [1.0], [-0.02])[0]
+    seed = solver.search_seeds(hado.Wave(0.5), [1.0], [-0.02])[0]
 
     ascending = solver.trace(seed, "k", [0.3, 0.4, 0.5, 0.6])
     assert np.all(ascending.converged)
@@ -201,9 +201,9 @@ def test_trace_ordering_single_point_and_validation(tmp_path):
 
 
 def test_electrostatic_tensor_dispersion_identity():
-    species = pdpy.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.2, vd=0.05, n_max=8)
-    solver = pdpy.ElectrostaticSolver([species])
-    wave = pdpy.Wave(k=0.8, theta_deg=35.0)
+    species = hado.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.2, vd=0.05, n_max=8)
+    solver = hado.ElectrostaticSolver([species])
+    wave = hado.Wave(k=0.8, theta_deg=35.0)
     z = 1.1 + 0.05j
     normalized_wave = wave.normalized(solver.normalization)
     tensor = species.prepare(normalized_wave, solver.normalization)(z)
@@ -213,10 +213,10 @@ def test_electrostatic_tensor_dispersion_identity():
 
 
 def test_electromagnetic_dispersion_tensor_identity():
-    species = pdpy.MagnetizedColdEM(wp=1.0, wc=-0.6, vd=0.1)
+    species = hado.MagnetizedColdEM(wp=1.0, wc=-0.6, vd=0.1)
     c = 2.0
-    solver = pdpy.ElectromagneticSolver([species], c=c)
-    wave = pdpy.Wave(k=0.7, theta_deg=40.0)
+    solver = hado.ElectromagneticSolver([species], c=c)
+    wave = hado.Wave(k=0.7, theta_deg=40.0)
     z = 1.2 + 0.03j
     normalized_wave = wave.normalized(solver.normalization)
     total = z**2 * np.eye(3) + species.prepare(normalized_wave, solver.normalization)(z)
@@ -235,24 +235,24 @@ def test_electromagnetic_dispersion_tensor_identity():
 
 
 def test_solver_validation_and_root_options():
-    scalar = pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.2)
-    tensor = pdpy.MagnetizedColdEM(wp=1.0, wc=-1.0)
+    scalar = hado.UnmagnetizedKineticES(wp=1.0, vt=0.2)
+    tensor = hado.MagnetizedColdEM(wp=1.0, wc=-1.0)
     with pytest.raises(ValueError):
-        pdpy.ElectrostaticSolver([])
+        hado.ElectrostaticSolver([])
     with pytest.raises(ValueError):
-        pdpy.ElectrostaticSolver([scalar, tensor])
+        hado.ElectrostaticSolver([scalar, tensor])
     with pytest.raises(ValueError):
-        pdpy.ElectromagneticSolver([scalar])
+        hado.ElectromagneticSolver([scalar])
     with pytest.raises(ValueError):
-        pdpy.ParallelElectromagneticSolver([tensor])
+        hado.ParallelElectromagneticSolver([tensor])
     with pytest.raises(ValueError):
-        pdpy.ElectrostaticSolver([scalar], c=0.0)
+        hado.ElectrostaticSolver([scalar], c=0.0)
     with pytest.raises(ValueError):
-        pdpy.ElectrostaticSolver([scalar], names=["too", "many"])
+        hado.ElectrostaticSolver([scalar], names=["too", "many"])
     with pytest.raises(ValueError):
-        pdpy.ParallelElectromagneticSolver(
-            [pdpy.ParallelColdEM(wp=1.0, wc=-1.0)]
-        ).prepare(pdpy.Wave(k=0.5, theta_deg=30.0))
+        hado.ParallelElectromagneticSolver(
+            [hado.ParallelColdEM(wp=1.0, wc=-1.0)]
+        ).prepare(hado.Wave(k=0.5, theta_deg=30.0))
     with pytest.raises(ValueError):
         RootOptions(method="bad")
     with pytest.raises(ValueError):

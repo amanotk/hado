@@ -1,13 +1,13 @@
-# PDPY Port
+# HADO
 
-Modern Python port of the PDPY plasma dispersion relation solver package.
+HADO is a modern Python port of the PDPY plasma dispersion relation solver package.
 The project prioritizes mathematical and physical validity, a clean extensible
 API, and an interactive workflow suitable for marimo/molab notebooks.
 Performance work comes after correctness and validation.
 
 ## Layout
 
-- `src/pdpy/` — new implementation.
+- `src/hado/` — new implementation.
 - `tests/` — physics and mathematics validation tests.
 - `reference/pdpy/` — original upstream implementation kept locally as a
   reference. It has its own Git history and is excluded from this repository.
@@ -29,17 +29,17 @@ compiled extension.
 
 ```python
 import numpy as np
-import pdpy
+import hado
 
 # Unmagnetized kinetic electrostatic solver
-species = pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.5)
-solver = pdpy.ElectrostaticSolver([species])
-wave = pdpy.Wave(k=0.5)
+species = hado.UnmagnetizedKineticES(wp=1.0, vt=0.5)
+solver = hado.ElectrostaticSolver([species])
+wave = hado.Wave(k=0.5)
 
 root = solver.find_root(wave, 1.1 - 0.002j)
 print(root.omega)  # ~1.10573 - 0.00216j (Landau-damped Langmuir wave)
 
-seed = pdpy.Seed(root.omega, wave, root.residual, root.iterations)
+seed = hado.Seed(root.omega, wave, root.residual, root.iterations)
 branch = solver.trace(seed, "k", np.linspace(0.3, 0.8, 26))
 print(branch.wre, branch.wim, branch.residual)
 ```
@@ -47,15 +47,15 @@ print(branch.wre, branch.wim, branch.residual)
 For a cold magnetized plasma:
 
 ```python
-solver = pdpy.ElectromagneticSolver(
+solver = hado.ElectromagneticSolver(
     [
-        pdpy.MagnetizedColdEM(wp=1.0, wc=-0.5),
-        pdpy.MagnetizedColdEM(wp=0.1, wc=0.005),
+        hado.MagnetizedColdEM(wp=1.0, wc=-0.5),
+        hado.MagnetizedColdEM(wp=0.1, wc=0.005),
     ],
     c=1.0,
 )
 seeds = solver.search_seeds(
-    pdpy.Wave(k=0.7, theta_deg=30.0),
+    hado.Wave(k=0.7, theta_deg=30.0),
     real_guesses=[0.1, 0.5, 1.0],
     imag_guesses=[0.0],
 )

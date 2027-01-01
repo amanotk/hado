@@ -8,7 +8,7 @@ susceptibility models.
 import numpy as np
 import pytest
 
-import pdpy
+import hado
 
 
 def test_gary_gosling_forslund_1981_ion_beam_published_points():
@@ -33,15 +33,15 @@ def test_gary_gosling_forslund_1981_ion_beam_published_points():
     vte = np.sqrt(2.0 * mass_ratio)
     c = 1.0e4 * np.sqrt(2.0)
 
-    electron = pdpy.MagnetizedKineticEM(
+    electron = hado.MagnetizedKineticEM(
         wp=wpe, wc=-mass_ratio, vt=vte, vd=0.0, n_max=30
     )
-    core = pdpy.MagnetizedKineticEM(wp=wpi, wc=wci, vt=1.0, vd=vdm, n_max=30)
-    beam = pdpy.MagnetizedKineticEM(wp=wpb, wc=wci, vt=vtb, vd=vdb, n_max=30)
-    solver = pdpy.ElectromagneticSolver(
+    core = hado.MagnetizedKineticEM(wp=wpi, wc=wci, vt=1.0, vd=vdm, n_max=30)
+    beam = hado.MagnetizedKineticEM(wp=wpb, wc=wci, vt=vtb, vd=vdb, n_max=30)
+    solver = hado.ElectromagneticSolver(
         [electron, core, beam],
         c=c,
-        root_options=pdpy.RootOptions(abs_tol=1.0e-11, rel_tol=1.0e-12, max_iter=100),
+        root_options=hado.RootOptions(abs_tol=1.0e-11, rel_tol=1.0e-12, max_iter=100),
     )
 
     cases = [
@@ -73,10 +73,10 @@ def test_gary_gosling_forslund_1981_ion_beam_published_points():
     ]
 
     for theta_deg, (seed_k, seed_omega), points in cases:
-        wave = pdpy.Wave(k=seed_k, theta_deg=theta_deg)
+        wave = hado.Wave(k=seed_k, theta_deg=theta_deg)
         seed_root = solver.find_root(wave, seed_omega)
         assert seed_root.converged
-        seed = pdpy.Seed(
+        seed = hado.Seed(
             seed_root.omega,
             wave,
             seed_root.residual,
@@ -89,7 +89,7 @@ def test_gary_gosling_forslund_1981_ion_beam_published_points():
         for k, expected_growth in points:
             index = int(np.argmin(np.abs(ks - k)))
             result = solver.find_root(
-                pdpy.Wave(k=k, theta_deg=theta_deg),
+                hado.Wave(k=k, theta_deg=theta_deg),
                 branch.omega[index],
             )
             assert result.converged
@@ -140,31 +140,31 @@ def test_gary_madland_1985_whistler_anisotropy_published_points():
     }
 
     for tau, data in published.items():
-        electron = pdpy.MagnetizedAnisotropicKineticEM(
+        electron = hado.MagnetizedAnisotropicKineticEM(
             wp=wpe,
             wc=wce,
             vpa=vte,
             vpe=vte * np.sqrt(tau),
             n_max=20,
         )
-        ion = pdpy.MagnetizedAnisotropicKineticEM(
+        ion = hado.MagnetizedAnisotropicKineticEM(
             wp=wpi,
             wc=wci,
             vpa=vti,
             vpe=vti,
             n_max=20,
         )
-        solver = pdpy.ElectromagneticSolver(
+        solver = hado.ElectromagneticSolver(
             [electron, ion],
             c=c,
-            root_options=pdpy.RootOptions(
+            root_options=hado.RootOptions(
                 abs_tol=1.0e-3, rel_tol=1.0e-12, max_iter=100
             ),
         )
-        wave = pdpy.Wave(k=10.0 * wpi, theta_deg=0.0)
+        wave = hado.Wave(k=10.0 * wpi, theta_deg=0.0)
         seed_root = solver.find_root(wave, data["guess"] / mass_ratio)
         assert seed_root.converged
-        seed = pdpy.Seed(
+        seed = hado.Seed(
             seed_root.omega,
             wave,
             seed_root.residual,
@@ -177,7 +177,7 @@ def test_gary_madland_1985_whistler_anisotropy_published_points():
             index = int(np.argmin(np.abs(xs - x_value)))
             assert branch.converged[index]
             result = solver.find_root(
-                pdpy.Wave(k=x_value * wpi, theta_deg=0.0),
+                hado.Wave(k=x_value * wpi, theta_deg=0.0),
                 branch.omega[index],
             )
             assert result.converged

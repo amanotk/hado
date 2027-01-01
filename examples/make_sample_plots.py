@@ -1,4 +1,4 @@
-"""Generate visual validation plots for sample PDPY dispersion solutions."""
+"""Generate visual validation plots for sample HADO dispersion solutions."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-import pdpy
+import hado
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "plots"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -35,10 +35,10 @@ def save(fig: plt.Figure, name: str) -> Path:
 
 
 def make_langmuir_plot() -> Path:
-    solver = pdpy.ElectrostaticSolver(
-        [pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.5, vd=0.0)]
+    solver = hado.ElectrostaticSolver(
+        [hado.UnmagnetizedKineticES(wp=1.0, vt=0.5, vd=0.0)]
     )
-    seed = solver.search_seeds(pdpy.Wave(k=0.5), [1.1], [-0.002])[0]
+    seed = solver.search_seeds(hado.Wave(k=0.5), [1.1], [-0.002])[0]
     k_values = np.linspace(0.2, 0.8, 61)
     branch = solver.trace(seed, "k", k_values)
     if not np.all(branch.converged):
@@ -75,17 +75,17 @@ def make_ion_beam_plot() -> Path:
     wce = -wci * mass_ratio
     wpe = wpi * np.sqrt(mass_ratio / ni)
     vte = 0.5 * np.sqrt(mass_ratio * ni)
-    core = pdpy.MagnetizedKineticEM(wp=wpi, wc=wci, vt=vti, n_max=30)
-    beam = pdpy.MagnetizedKineticEM(wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=30)
-    electron = pdpy.MagnetizedKineticEM(wp=wpe, wc=wce, vt=vte, n_max=30)
-    solver = pdpy.ElectromagneticSolver(
+    core = hado.MagnetizedKineticEM(wp=wpi, wc=wci, vt=vti, n_max=30)
+    beam = hado.MagnetizedKineticEM(wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=30)
+    electron = hado.MagnetizedKineticEM(wp=wpe, wc=wce, vt=vte, n_max=30)
+    solver = hado.ElectromagneticSolver(
         [electron, core, beam],
         names=["electron", "core ion", "beam ion"],
         c=wpi / wci,
-        root_options=pdpy.RootOptions(abs_tol=1e-13, rel_tol=1e-13),
+        root_options=hado.RootOptions(abs_tol=1e-13, rel_tol=1e-13),
     )
     seed = solver.search_seeds(
-        pdpy.Wave(k=0.1, theta_deg=0.1),
+        hado.Wave(k=0.1, theta_deg=0.1),
         [0.1209019],
         [0.0884364],
     )[0]
@@ -143,18 +143,18 @@ def make_anisotropy_plot() -> Path:
     wci = -wce / mass_ratio
     via = vea / np.sqrt(mass_ratio)
     vie = via
-    electron = pdpy.MagnetizedAnisotropicKineticEM(
+    electron = hado.MagnetizedAnisotropicKineticEM(
         wp=wpe, wc=wce, vpa=vea, vpe=vee, n_max=20
     )
-    ion = pdpy.MagnetizedAnisotropicKineticEM(
+    ion = hado.MagnetizedAnisotropicKineticEM(
         wp=wpi, wc=wci, vpa=via, vpe=vie, n_max=20
     )
-    solver = pdpy.ElectromagneticSolver(
+    solver = hado.ElectromagneticSolver(
         [electron, ion],
         c=c,
-        root_options=pdpy.RootOptions(abs_tol=1e-14, rel_tol=1e-14),
+        root_options=hado.RootOptions(abs_tol=1e-14, rel_tol=1e-14),
     )
-    seed = solver.search_seeds(pdpy.Wave(k=1.1, theta_deg=5.0), [0.12], [0.0])[0]
+    seed = solver.search_seeds(hado.Wave(k=1.1, theta_deg=5.0), [0.12], [0.0])[0]
     theta_values = np.arange(0.0, 61.0, 1.0)
     branch_theta = solver.trace(seed, "theta_deg", theta_values)
     if not np.all(branch_theta.converged):
@@ -165,9 +165,9 @@ def make_anisotropy_plot() -> Path:
     branches_k = {}
     for angle in angles:
         index = int(np.argmin(np.abs(branch_theta.values - angle)))
-        angle_seed = pdpy.Seed(
+        angle_seed = hado.Seed(
             omega=branch_theta.omega[index],
-            wave=pdpy.Wave(k=1.1, theta_deg=float(angle)),
+            wave=hado.Wave(k=1.1, theta_deg=float(angle)),
             residual=branch_theta.residual[index],
             iterations=int(branch_theta.iterations[index]),
         )
@@ -179,9 +179,9 @@ def make_anisotropy_plot() -> Path:
     # A branch at k=2.5 shows the oblique instability window more clearly.
     branch_parallel = branches_k[0.0]
     k_index = int(np.argmin(np.abs(branch_parallel.values - 2.5)))
-    oblique_seed = pdpy.Seed(
+    oblique_seed = hado.Seed(
         omega=branch_parallel.omega[k_index],
-        wave=pdpy.Wave(k=float(branch_parallel.values[k_index]), theta_deg=0.0),
+        wave=hado.Wave(k=float(branch_parallel.values[k_index]), theta_deg=0.0),
         residual=branch_parallel.residual[k_index],
         iterations=int(branch_parallel.iterations[k_index]),
     )

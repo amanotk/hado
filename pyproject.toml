@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pdpy"
+name = "hado"
 version = "0.1.0"
-description = "Plasma dispersion relation solver in Python"
+description = "HADO: plasma dispersion relation solver in Python"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

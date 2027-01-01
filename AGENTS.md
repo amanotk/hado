@@ -1,6 +1,6 @@
-# PDPY Agent Instructions
+# HADO Agent Instructions
 
-This repository is a modern Python port of the PDPY plasma dispersion relation solver.
+HADO is a modern Python port of the PDPY plasma dispersion relation solver.
 All documentation, code, comments, commit messages, and issues must be written in English.
 
 ## Priorities
@@ -12,7 +12,7 @@ All documentation, code, comments, commit messages, and issues must be written i
 
 ## Project Layout
 
-- `src/pdpy/` — new implementation.
+- `src/hado/` — new implementation.
 - `tests/` — physics, mathematics, and API validation tests.
 - `examples/` — plotting scripts and generated validation figures.
 - `reference/pdpy/` — original upstream implementation kept locally as a reference.

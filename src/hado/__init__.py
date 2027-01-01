@@ -1,4 +1,4 @@
-"""PDPY: plasma dispersion relation solver in Python."""
+"""HADO: plasma dispersion relation solver in Python."""
 
 from .branch import Branch, Seed
 from .models import (
