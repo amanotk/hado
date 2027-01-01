@@ -76,12 +76,8 @@ def make_ion_beam_plot() -> Path:
     wpe = wpi * np.sqrt(mass_ratio / ni)
     vte = 0.5 * np.sqrt(mass_ratio * ni)
     core = pdpy.MagnetizedKineticEM(wp=wpi, wc=wci, vt=vti, n_max=30)
-    beam = pdpy.MagnetizedKineticEM(
-        wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=30
-    )
-    electron = pdpy.MagnetizedKineticEM(
-        wp=wpe, wc=wce, vt=vte, n_max=30
-    )
+    beam = pdpy.MagnetizedKineticEM(wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=30)
+    electron = pdpy.MagnetizedKineticEM(wp=wpe, wc=wce, vt=vte, n_max=30)
     solver = pdpy.ElectromagneticSolver(
         [electron, core, beam],
         names=["electron", "core ion", "beam ion"],
@@ -158,9 +154,7 @@ def make_anisotropy_plot() -> Path:
         c=c,
         root_options=pdpy.RootOptions(abs_tol=1e-14, rel_tol=1e-14),
     )
-    seed = solver.search_seeds(
-        pdpy.Wave(k=1.1, theta_deg=5.0), [0.12], [0.0]
-    )[0]
+    seed = solver.search_seeds(pdpy.Wave(k=1.1, theta_deg=5.0), [0.12], [0.0])[0]
     theta_values = np.arange(0.0, 61.0, 1.0)
     branch_theta = solver.trace(seed, "theta_deg", theta_values)
     if not np.all(branch_theta.converged):
@@ -187,15 +181,11 @@ def make_anisotropy_plot() -> Path:
     k_index = int(np.argmin(np.abs(branch_parallel.values - 2.5)))
     oblique_seed = pdpy.Seed(
         omega=branch_parallel.omega[k_index],
-        wave=pdpy.Wave(
-            k=float(branch_parallel.values[k_index]), theta_deg=0.0
-        ),
+        wave=pdpy.Wave(k=float(branch_parallel.values[k_index]), theta_deg=0.0),
         residual=branch_parallel.residual[k_index],
         iterations=int(branch_parallel.iterations[k_index]),
     )
-    branch_oblique = solver.trace(
-        oblique_seed, "theta_deg", np.arange(0.0, 61.0, 1.0)
-    )
+    branch_oblique = solver.trace(oblique_seed, "theta_deg", np.arange(0.0, 61.0, 1.0))
     if not np.all(branch_oblique.converged):
         raise RuntimeError("Anisotropy oblique branch did not converge")
 

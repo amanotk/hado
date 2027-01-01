@@ -60,7 +60,9 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
         ww = z / (self.k_parallel * vpa)
         kpa = (self.k_parallel * vpa) / self.wc
         kpe = (self.k_perp * vpe) / self.wc
-        sig = 1.0 if kpa > 0.0 else -1.0
+        # The Landau contour depends on the sign of k_parallel, not on the
+        # signed cyclotron frequency.
+        sig = 1.0 if self.k_parallel > 0.0 else -1.0
         ww_expanded = ww[..., np.newaxis]
         zeta = ww_expanded - vd - nn / kpa
         eta = ww_expanded - nn / kpa
@@ -70,20 +72,14 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
 
             xx = -np.sum(
                 (nn**2 / kpe**2)
-                * (
-                    tau**2 * self.an1 * zn2
-                    - 2.0 * nn / kpa * self.an2 * zn1
-                ),
+                * (tau**2 * self.an1 * zn2 - 2.0 * nn / kpa * self.an2 * zn1),
                 axis=-1,
             )
             xy = -np.sum(
                 1.0j
                 * nn
                 / kpe
-                * (
-                    tau**2 * self.bn1 * zn2
-                    - 2.0 * nn / kpa * self.bn2 * zn1
-                ),
+                * (tau**2 * self.bn1 * zn2 - 2.0 * nn / kpa * self.bn2 * zn1),
                 axis=-1,
             )
             xz = -np.sum(
@@ -96,8 +92,7 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
                 axis=-1,
             )
             yy = -np.sum(
-                tau**2 * self.cn1 * zn2
-                - 2.0 * nn / kpa * self.cn2 * zn1,
+                tau**2 * self.cn1 * zn2 - 2.0 * nn / kpa * self.cn2 * zn1,
                 axis=-1,
             )
             yz = np.sum(
@@ -109,11 +104,7 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
                 axis=-1,
             )
             zz = -np.sum(
-                eta**2
-                * (
-                    self.an1 * zn2
-                    - 2.0 / tau**2 * nn / kpa * self.an2 * zn1
-                ),
+                eta**2 * (self.an1 * zn2 - 2.0 / tau**2 * nn / kpa * self.an2 * zn1),
                 axis=-1,
             )
 
@@ -122,9 +113,15 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
             yy = yy - 1.0
             zz = zz - (self.k_perp / self.k_parallel) ** 2
             tensor = make_tensor(
-                xx, xy, xz,
-                -xy, yy, yz,
-                xz, -yz, zz,
+                xx,
+                xy,
+                xz,
+                -xy,
+                yy,
+                yz,
+                xz,
+                -yz,
+                zz,
             )
         return tensor * self.wp2
 
@@ -135,7 +132,9 @@ class MagnetizedRingKineticEM(Species):
 
     Perpendicular-velocity integrals are evaluated numerically. The
     distribution uses ``vr`` as the ring speed and ``vpa``/``vpe`` as parallel
-    and perpendicular thermal spreads.
+    and perpendicular thermal spreads. ``wc`` is the signed cyclotron
+    frequency; the Bessel integrals and Landau contour are consistent with
+    this signed convention.
 
     Parameters
     ----------
@@ -204,9 +203,7 @@ class MagnetizedRingKineticEM(Species):
         harmonics = np.arange(-self.n_max, self.n_max + 1, dtype=np.float64)
         b = vr / (SQRT_2 * vpe)
         a = SQRT_2 * kpe * vpe / abs(wc)
-        f0 = 2.0 / (
-            np.exp(-(b**2)) + SQRT_PI * b * special.erfc(-b)
-        )
+        f0 = 2.0 / (np.exp(-(b**2)) + SQRT_PI * b * special.erfc(-b))
         xmin = self.xmin
         xmax = self.xmax_factor * b
         if xmax <= xmin:
@@ -221,6 +218,11 @@ class MagnetizedRingKineticEM(Species):
                 harmonics, a, b, xmin, xmax
             )
 
+        # The paper's Bessel argument is k_perp * v_perp / wc with the signed
+        # cyclotron frequency. The quadrature uses |wc| for a positive
+        # argument; J_n^2 and J_n'^2 are even under a sign flip, while
+        # J_n J_n' is odd, so the B_n integrals acquire sign(wc).
+        bn_sign = 1.0 if wc > 0.0 else -1.0
         return _PreparedMagnetizedRingKineticEM(
             wp2=wp**2,
             wc=wc,
@@ -232,8 +234,8 @@ class MagnetizedRingKineticEM(Species):
             harmonics=harmonics,
             an1=f0 * an1,
             an2=f0 * an2,
-            bn1=f0 * bn1,
-            bn2=f0 * bn2,
+            bn1=f0 * bn_sign * bn1,
+            bn2=f0 * bn_sign * bn2,
             cn1=f0 * cn1,
             cn2=f0 * cn2,
         )
@@ -260,21 +262,11 @@ class MagnetizedRingKineticEM(Species):
             return np.exp(-((x - b) ** 2))
 
         an1 = integrate_vector(lambda x: j1(x) ** 2 * gaussian(x) * x)
-        an2 = integrate_vector(
-            lambda x: j1(x) ** 2 * gaussian(x) * (x - b)
-        )
-        bn1 = integrate_vector(
-            lambda x: j1(x) * j2(x) * gaussian(x) * x * x
-        )
-        bn2 = integrate_vector(
-            lambda x: j1(x) * j2(x) * gaussian(x) * (x - b) * x
-        )
-        cn1 = integrate_vector(
-            lambda x: j2(x) ** 2 * gaussian(x) * x * x**2
-        )
-        cn2 = integrate_vector(
-            lambda x: j2(x) ** 2 * gaussian(x) * (x - b) * x**2
-        )
+        an2 = integrate_vector(lambda x: j1(x) ** 2 * gaussian(x) * (x - b))
+        bn1 = integrate_vector(lambda x: j1(x) * j2(x) * gaussian(x) * x * x)
+        bn2 = integrate_vector(lambda x: j1(x) * j2(x) * gaussian(x) * (x - b) * x)
+        cn1 = integrate_vector(lambda x: j2(x) ** 2 * gaussian(x) * x * x**2)
+        cn2 = integrate_vector(lambda x: j2(x) ** 2 * gaussian(x) * (x - b) * x**2)
         return an1, an2, bn1, bn2, cn1, cn2
 
     def _integrate_simpson(
@@ -296,18 +288,10 @@ class MagnetizedRingKineticEM(Species):
         jc = j2 * j2 * gaussian
         an1 = integrate.simpson(ja * (x_grid - 0.0), x=x, axis=-1)
         an2 = integrate.simpson(ja * (x_grid - b), x=x, axis=-1)
-        bn1 = integrate.simpson(
-            jb * (x_grid - 0.0) * x_grid, x=x, axis=-1
-        )
-        bn2 = integrate.simpson(
-            jb * (x_grid - b) * x_grid, x=x, axis=-1
-        )
-        cn1 = integrate.simpson(
-            jc * (x_grid - 0.0) * x_grid**2, x=x, axis=-1
-        )
-        cn2 = integrate.simpson(
-            jc * (x_grid - b) * x_grid**2, x=x, axis=-1
-        )
+        bn1 = integrate.simpson(jb * (x_grid - 0.0) * x_grid, x=x, axis=-1)
+        bn2 = integrate.simpson(jb * (x_grid - b) * x_grid, x=x, axis=-1)
+        cn1 = integrate.simpson(jc * (x_grid - 0.0) * x_grid**2, x=x, axis=-1)
+        cn2 = integrate.simpson(jc * (x_grid - b) * x_grid**2, x=x, axis=-1)
         return (
             np.asarray(an1, dtype=np.float64),
             np.asarray(an2, dtype=np.float64),

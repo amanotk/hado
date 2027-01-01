@@ -25,11 +25,20 @@ def determinant_3x3(matrix: np.ndarray) -> np.ndarray:
 
     return (
         matrix[..., 0, 0]
-        * (matrix[..., 1, 1] * matrix[..., 2, 2] - matrix[..., 1, 2] * matrix[..., 2, 1])
+        * (
+            matrix[..., 1, 1] * matrix[..., 2, 2]
+            - matrix[..., 1, 2] * matrix[..., 2, 1]
+        )
         - matrix[..., 0, 1]
-        * (matrix[..., 1, 0] * matrix[..., 2, 2] - matrix[..., 1, 2] * matrix[..., 2, 0])
+        * (
+            matrix[..., 1, 0] * matrix[..., 2, 2]
+            - matrix[..., 1, 2] * matrix[..., 2, 0]
+        )
         + matrix[..., 0, 2]
-        * (matrix[..., 1, 0] * matrix[..., 2, 1] - matrix[..., 1, 1] * matrix[..., 2, 0])
+        * (
+            matrix[..., 1, 0] * matrix[..., 2, 1]
+            - matrix[..., 1, 1] * matrix[..., 2, 0]
+        )
     )
 
 
@@ -179,9 +188,7 @@ class DispersionSolver(ABC):
                 raise TypeError("species must contain Species instances")
         kinds = {item.response_kind for item in species_tuple}
         if len(kinds) != 1:
-            raise ValueError(
-                "a solver cannot mix scalar and tensor susceptibilities"
-            )
+            raise ValueError("a solver cannot mix scalar and tensor susceptibilities")
         self.species = species_tuple
         self.response_kind = kinds.pop()
 
@@ -244,9 +251,7 @@ class DispersionSolver(ABC):
     def _scalar_value(value) -> complex:
         array = np.asarray(value, dtype=np.complex128)
         if array.size != 1:
-            raise ValueError(
-                "root finding requires a scalar dispersion function value"
-            )
+            raise ValueError("root finding requires a scalar dispersion function value")
         return complex(array.reshape(-1)[0])
 
     def _deflated_function(
@@ -256,6 +261,7 @@ class DispersionSolver(ABC):
     ):
         known = tuple(complex(root) for root in known_roots)
         if not known:
+
             def base_function(z: complex) -> complex:
                 return self._scalar_value(equation.residual(z))
 
@@ -314,9 +320,7 @@ class DispersionSolver(ABC):
         result = find_root_with_options(func, z1, z2, options)
 
         try:
-            base_residual = abs(
-                self._scalar_value(equation.residual(result.omega))
-            )
+            base_residual = abs(self._scalar_value(equation.residual(result.omega)))
         except (ArithmeticError, ValueError, FloatingPointError):
             base_residual = math.inf
         converged = result.converged and math.isfinite(base_residual)
@@ -359,18 +363,11 @@ class DispersionSolver(ABC):
             if max_seeds < 1:
                 raise ValueError("max_seeds must be at least 1")
 
-        real_values = np.atleast_1d(
-            np.asarray(real_guesses, dtype=np.float64)
-        )
-        imag_values = np.atleast_1d(
-            np.asarray(imag_guesses, dtype=np.float64)
-        )
+        real_values = np.atleast_1d(np.asarray(real_guesses, dtype=np.float64))
+        imag_values = np.atleast_1d(np.asarray(imag_guesses, dtype=np.float64))
         if real_values.ndim != 1 or imag_values.ndim != 1:
             raise ValueError("guess arrays must be one-dimensional")
-        if not (
-            np.all(np.isfinite(real_values))
-            and np.all(np.isfinite(imag_values))
-        ):
+        if not (np.all(np.isfinite(real_values)) and np.all(np.isfinite(imag_values))):
             raise ValueError("guess values must be finite")
 
         seeds: list[Seed] = []
@@ -447,11 +444,7 @@ class ElectrostaticSolver(DispersionSolver):
             species.prepare(normalized_wave, self.normalization)
             for species in self.species
         )
-        k_hat = (
-            normalized_wave.k_hat
-            if self.response_kind == "tensor"
-            else None
-        )
+        k_hat = normalized_wave.k_hat if self.response_kind == "tensor" else None
         return _PreparedElectrostatic(
             self.response_kind,
             prepared,
@@ -465,9 +458,7 @@ class ElectromagneticSolver(DispersionSolver):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         if self.response_kind != "tensor":
-            raise ValueError(
-                "ElectromagneticSolver requires tensor susceptibilities"
-            )
+            raise ValueError("ElectromagneticSolver requires tensor susceptibilities")
 
     def prepare(self, wave: Wave) -> PreparedEquation:
         normalized_wave = self._normalized_wave(wave)

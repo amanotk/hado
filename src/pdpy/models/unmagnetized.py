@@ -102,9 +102,15 @@ class _PreparedUnmagnetizedKineticEM(PreparedTensor):
             zz = a * ct2 + b * st2
             xz = (a - b) * sct
             tensor = make_tensor(
-                xx, 0.0, xz,
-                0.0, yy, 0.0,
-                xz, 0.0, zz,
+                xx,
+                0.0,
+                xz,
+                0.0,
+                yy,
+                0.0,
+                xz,
+                0.0,
+                zz,
             )
         return tensor * self.wp2
 

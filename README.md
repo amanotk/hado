@@ -112,7 +112,12 @@ The test suite includes:
   - parallel cold-plasma polynomial roots,
   - two-fluid polynomial roots checked against the general electromagnetic
     solver,
+  - digitized published reference points from Gary, Gosling & Forslund
+    (1981) and Gary & Madland (1985),
   - ion-beam and electron-anisotropy benchmark roots and branch tracing,
+- anisotropic bi-Maxwellian checks covering anisotropy, oblique propagation,
+  and finite drift, including the cold-fluid limit,
+- ring-distribution quadrature and Bessel harmonic-sum convergence,
 - normalization scaling and parameter-mode validation.
 
 ## Current limitations and next steps

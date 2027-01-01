@@ -61,11 +61,7 @@ def test_normalization_scaling():
     velocity = 2.0
     normalization = pdpy.Normalization(frequency=frequency, velocity=velocity)
     physical_solver = pdpy.ElectrostaticSolver(
-        [
-            pdpy.UnmagnetizedKineticES(
-                wp=1.0 * frequency, vt=0.2 * velocity
-            )
-        ],
+        [pdpy.UnmagnetizedKineticES(wp=1.0 * frequency, vt=0.2 * velocity)],
         normalization=normalization,
     )
     k_physical = 0.5 * frequency / velocity
@@ -90,12 +86,8 @@ def ion_beam_solver():
     wpe = wpi * np.sqrt(mass_ratio / ni)
     vte = 0.5 * np.sqrt(mass_ratio * ni)
     core = pdpy.MagnetizedKineticEM(wp=wpi, wc=wci, vt=vti, n_max=20)
-    beam = pdpy.MagnetizedKineticEM(
-        wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=20
-    )
-    electron = pdpy.MagnetizedKineticEM(
-        wp=wpe, wc=wce, vt=vte, n_max=20
-    )
+    beam = pdpy.MagnetizedKineticEM(wp=wpb, wc=wcb, vt=vtb, vd=vdb, n_max=20)
+    electron = pdpy.MagnetizedKineticEM(wp=wpe, wc=wce, vt=vte, n_max=20)
     return pdpy.ElectromagneticSolver(
         [electron, core, beam],
         names=["electron", "core ion", "beam ion"],
@@ -112,9 +104,7 @@ def test_ion_beam_instability_seed_and_branch_tracing():
     )
     assert len(seeds) == 1
     seed = seeds[0]
-    assert seed.omega == pytest.approx(
-        0.1209018931 + 0.0884364088j, rel=2e-6, abs=2e-6
-    )
+    assert seed.omega == pytest.approx(0.1209018931 + 0.0884364088j, rel=2e-6, abs=2e-6)
     assert seed.residual < 1e-10
 
     branch_k = solver.trace(seed, "k", np.linspace(0.02, 0.5, 25))
@@ -162,9 +152,7 @@ def test_electron_anisotropy_instability_seed_and_branch_tracing():
     seeds = solver.search_seeds(wave, real_guesses=[0.12], imag_guesses=[0.0])
     assert len(seeds) == 1
     seed = seeds[0]
-    assert seed.omega == pytest.approx(
-        0.1395393565 + 7.5221e-8j, rel=2e-6, abs=1e-6
-    )
+    assert seed.omega == pytest.approx(0.1395393565 + 7.5221e-8j, rel=2e-6, abs=1e-6)
 
     branch_theta = solver.trace(seed, "theta_deg", np.arange(0.0, 61.0, 2.0))
     assert len(branch_theta) == 31
@@ -213,9 +201,7 @@ def test_trace_ordering_single_point_and_validation(tmp_path):
 
 
 def test_electrostatic_tensor_dispersion_identity():
-    species = pdpy.MagnetizedKineticEM(
-        wp=1.0, wc=-0.7, vt=0.2, vd=0.05, n_max=8
-    )
+    species = pdpy.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.2, vd=0.05, n_max=8)
     solver = pdpy.ElectrostaticSolver([species])
     wave = pdpy.Wave(k=0.8, theta_deg=35.0)
     z = 1.1 + 0.05j
@@ -233,21 +219,19 @@ def test_electromagnetic_dispersion_tensor_identity():
     wave = pdpy.Wave(k=0.7, theta_deg=40.0)
     z = 1.2 + 0.03j
     normalized_wave = wave.normalized(solver.normalization)
-    total = z**2 * np.eye(3) + species.prepare(
-        normalized_wave, solver.normalization
-    )(z)
+    total = z**2 * np.eye(3) + species.prepare(normalized_wave, solver.normalization)(z)
     kx = normalized_wave.k_perp
     kz = normalized_wave.k_parallel
     projection = np.array(
-        [[kz**2, 0.0, -kx * kz],
-         [0.0, kx**2 + kz**2, 0.0],
-         [-kx * kz, 0.0, kx**2]]
+        [[kz**2, 0.0, -kx * kz], [0.0, kx**2 + kz**2, 0.0], [-kx * kz, 0.0, kx**2]]
     )
     expected = total - c**2 * projection
     actual = solver.dispersion_tensor(wave, z)
     assert actual == pytest.approx(expected, rel=1e-13, abs=1e-13)
     expected_residual = np.linalg.det(expected) / c**6
-    assert solver.dispersion(wave, z) == pytest.approx(expected_residual, rel=1e-12, abs=1e-12)
+    assert solver.dispersion(wave, z) == pytest.approx(
+        expected_residual, rel=1e-12, abs=1e-12
+    )
 
 
 def test_solver_validation_and_root_options():

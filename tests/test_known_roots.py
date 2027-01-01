@@ -7,9 +7,7 @@ import pdpy
 
 
 def test_langmuir_known_root():
-    solver = pdpy.ElectrostaticSolver(
-        [pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.5)]
-    )
+    solver = pdpy.ElectrostaticSolver([pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.5)])
     wave = pdpy.Wave(k=0.5)
     expected = 1.1057308230132903 - 0.002164078063937278j
     for method in ("muller", "secant", "newton"):
@@ -49,9 +47,7 @@ def test_unmagnetized_cold_electromagnetic_analytic_roots():
         assert abs(solver.dispersion(wave, expected)) < 1e-11
         result = solver.find_root(wave, expected * 0.999 + 1e-4j)
         assert result.converged
-        assert result.omega == pytest.approx(
-            expected, rel=tolerance, abs=tolerance
-        )
+        assert result.omega == pytest.approx(expected, rel=tolerance, abs=tolerance)
 
 
 def test_electrostatic_tensor_cold_plasma_root():
@@ -97,6 +93,35 @@ def test_parallel_cold_solver_matches_analytic_polynomial():
         assert result.omega == pytest.approx(expected, rel=1e-9, abs=1e-9)
 
 
+def test_bimaxwellian_oblique_drift_full_solver_cold_limit():
+    """Full solver check with anisotropy, oblique propagation, and drift."""
+
+    wave = pdpy.Wave(k=0.8, theta_deg=30.0)
+    c = 2.0
+    cold_solver = pdpy.ElectromagneticSolver(
+        [pdpy.MagnetizedColdEM(wp=1.0, wc=-0.6, vd=0.25)], c=c
+    )
+    cold_root = cold_solver.find_root(wave, 1.0 + 0.1j)
+    assert cold_root.converged
+
+    anisotropic = pdpy.MagnetizedAnisotropicKineticEM(
+        wp=1.0,
+        wc=-0.6,
+        vd=0.25,
+        vpa=1.0e-4,
+        vpe=1.0e-4 * np.sqrt(3.0),
+        n_max=10,
+    )
+    kinetic_solver = pdpy.ElectromagneticSolver(
+        [anisotropic],
+        c=c,
+        root_options=pdpy.RootOptions(abs_tol=1.0e-6),
+    )
+    kinetic_root = kinetic_solver.find_root(wave, cold_root.omega)
+    assert kinetic_root.converged
+    assert kinetic_root.omega == pytest.approx(cold_root.omega, rel=1.0e-7, abs=1.0e-7)
+
+
 def test_parallel_kinetic_solver_cold_limit_root():
     wp = 1.0
     wc = -0.7
@@ -117,7 +142,5 @@ def test_parallel_kinetic_solver_cold_limit_root():
     )
     kinetic_root = kinetic_solver.find_root(wave, cold_root.omega)
     assert kinetic_root.converged
-    assert kinetic_root.omega == pytest.approx(
-        cold_root.omega, rel=2e-3, abs=2e-3
-    )
+    assert kinetic_root.omega == pytest.approx(cold_root.omega, rel=2e-3, abs=2e-3)
     assert kinetic_root.residual < 1e-9

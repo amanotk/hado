@@ -173,9 +173,7 @@ def trace_branch(
         seed=seed,
     )
 
-    seed_value = (
-        seed.wave.k if parameter == "k" else seed.wave.theta_deg
-    )
+    seed_value = seed.wave.k if parameter == "k" else seed.wave.theta_deg
     seed_omega = complex(seed.omega)
     if seed_omega != 0.0:
         seed_guess_pair = (seed_omega, seed_omega * 1.001)
@@ -213,9 +211,7 @@ def trace_branch(
             previous_pair = None
             if len(history) >= 2:
                 prev_value, prev_omega = history[-2]
-                parameter_scale = max(
-                    1.0, abs(last_value), abs(prev_value)
-                )
+                parameter_scale = max(1.0, abs(last_value), abs(prev_value))
                 if abs(last_value - prev_value) > 1.0e-12 * parameter_scale:
                     z_pred = last_omega + (last_omega - prev_omega) * (
                         (value - last_value) / (last_value - prev_value)
@@ -235,9 +231,7 @@ def trace_branch(
             if result is None or not result.converged:
                 fallback_1 = last_omega
                 fallback_2 = (
-                    last_omega * 1.001
-                    if last_omega != 0.0
-                    else last_omega + 1.0e-3
+                    last_omega * 1.001 if last_omega != 0.0 else last_omega + 1.0e-3
                 )
                 fallback = _attempt_root(
                     solver,

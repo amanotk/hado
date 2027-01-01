@@ -33,9 +33,7 @@ def test_scaled_bessel_functions(order, x):
     iv = pdpy.scaled_iv(order, x)
     ivp = pdpy.scaled_ivp(order, x)
     assert iv == pytest.approx(special.ive(order, x), rel=1e-14, abs=1e-14)
-    expected_derivative = 0.5 * (
-        special.ive(order - 1, x) + special.ive(order + 1, x)
-    )
+    expected_derivative = 0.5 * (special.ive(order - 1, x) + special.ive(order + 1, x))
     assert ivp == pytest.approx(expected_derivative, rel=1e-14, abs=1e-14)
 
 

@@ -53,7 +53,9 @@ def resolve_propagation_mode(
     allowed_set = set(allowed)
     if mode != "auto" and mode not in allowed_set:
         choices = ", ".join(sorted(allowed_set | {"auto"}))
-        raise ValueError(f"unsupported propagation mode {mode!r}; choose from {choices}")
+        raise ValueError(
+            f"unsupported propagation mode {mode!r}; choose from {choices}"
+        )
 
     scale = max(abs(k_parallel), abs(k_perp))
     if scale == 0.0:

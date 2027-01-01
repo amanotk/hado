@@ -158,21 +158,13 @@ def muller(
         sqrt_discriminant = np.sqrt(discriminant)
         candidate_1 = b + sqrt_discriminant
         candidate_2 = b - sqrt_discriminant
-        p = (
-            candidate_1
-            if abs(candidate_1) > abs(candidate_2)
-            else candidate_2
-        )
+        p = candidate_1 if abs(candidate_1) > abs(candidate_2) else candidate_2
         if abs(p) == 0.0:
-            return _failure(
-                z2, residual, iteration, "zero denominator in Muller step"
-            )
+            return _failure(z2, residual, iteration, "zero denominator in Muller step")
 
         delta = -(z2 - z1) * 2.0 * c / p
         if not _finite_complex(delta):
-            return _failure(
-                z2, residual, iteration, "non-finite Muller step"
-            )
+            return _failure(z2, residual, iteration, "non-finite Muller step")
         if z2 != 0.0 and abs((z2 + delta) / z2) > 10.0:
             delta *= 0.5
         z_new = z2 + delta
@@ -246,9 +238,7 @@ def secant(
 
         denominator = f1 - f0
         if abs(denominator) == 0.0:
-            return _failure(
-                z1, residual, iteration, "zero denominator in secant step"
-            )
+            return _failure(z1, residual, iteration, "zero denominator in secant step")
         z_new = z1 - f1 * (z1 - z0) / denominator
         if not _finite_complex(z_new):
             return _failure(
@@ -307,9 +297,7 @@ def scipy_newton(
                 disp=False,
             )
         except (ArithmeticError, FloatingPointError, RuntimeError, ValueError) as exc:
-            return _failure(
-                z0, math.inf, 0, f"SciPy newton failed: {exc}"
-            )
+            return _failure(z0, math.inf, 0, f"SciPy newton failed: {exc}")
 
     omega = complex(root)
     value = _evaluate(func, omega)

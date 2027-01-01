@@ -50,14 +50,17 @@ class _PreparedMagnetizedColdEM(PreparedTensor):
             xy = 1j * wd * self.wc * q
             xz = wd * vperp_drift * q
             yz = -1j * self.wc * vperp_drift * q
-            zz = (
-                -(self.wp2 * z**2) / (wd**2)
-                + q * (vperp_drift**2)
-            )
+            zz = -(self.wp2 * z**2) / (wd**2) + q * (vperp_drift**2)
             return make_tensor(
-                xx, xy, xz,
-                -xy, xx, yz,
-                xz, -yz, zz,
+                xx,
+                xy,
+                xz,
+                -xy,
+                xx,
+                yz,
+                xz,
+                -yz,
+                zz,
             )
 
 
@@ -147,9 +150,15 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
         xy = 0.5 * xi0 * (zp_value - zm_value) * 1.0j
         zz = -((z * self.p) ** 2) * z0_value
         return make_tensor(
-            xx, xy, 0.0,
-            -xy, xx, 0.0,
-            0.0, 0.0, zz,
+            xx,
+            xy,
+            0.0,
+            -xy,
+            xx,
+            0.0,
+            0.0,
+            0.0,
+            zz,
         )
 
     def _perpendicular(self, z: np.ndarray) -> np.ndarray:
@@ -172,9 +181,15 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
         yz = -s_e3_xi * v0 * 1.0j * self.sqr
         zz = s_e1_xi * (v0**2 - 1.0) + v0**2
         return make_tensor(
-            xx, xy, xz,
-            -xy, yy, yz,
-            xz, -yz, zz,
+            xx,
+            xy,
+            xz,
+            -xy,
+            yy,
+            yz,
+            xz,
+            -yz,
+            zz,
         )
 
     def _oblique(self, z: np.ndarray) -> np.ndarray:
@@ -208,9 +223,15 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
         yz = s_e3_zn3 * xi0 * 1.0j * self.sqr * self.sign_wc
         zz = s_e1_zz * xi0 + v0**2
         return make_tensor(
-            xx, xy, xz,
-            -xy, yy, yz,
-            xz, -yz, zz,
+            xx,
+            xy,
+            xz,
+            -xy,
+            yy,
+            yz,
+            xz,
+            -yz,
+            zz,
         )
 
 
@@ -301,11 +322,7 @@ class MagnetizedKineticEM(Species):
         e1 = np.asarray(scaled_iv(harmonics, rho), dtype=np.float64)
         e2 = np.asarray(scaled_ivp(harmonics, rho), dtype=np.float64)
         e3 = e1 - e2
-        p = (
-            SQRT_2 * wave.k_parallel * vt
-            if mode == "oblique"
-            else 0.0
-        )
+        p = SQRT_2 * wave.k_parallel * vt if mode == "oblique" else 0.0
         return _PreparedMagnetizedKineticEM(
             mode=mode,
             k_parallel=wave.k_parallel,
@@ -370,22 +387,24 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
         zn2 = plasma_zp(xn, self.sign_k) / SQRT_2
         zn3 = self.v0 * zn1 - zn2
         pn = (self.tau - 1.0) + yn * zn1
-        qn = (
-            self.v0 * (self.tau - 1.0) + yn * zn3
-        ) / math.sqrt(self.tau)
+        qn = (self.v0 * (self.tau - 1.0) + yn * zn3) / math.sqrt(self.tau)
 
         p_minus = pn[..., 0]
         p_plus = pn[..., 2]
         q_zero = qn[..., 1]
         xx = 0.5 * (p_plus + p_minus)
         xy = 0.5j * (p_plus - p_minus)
-        zz = (z * q_zero + self.v1 * z) / (
-            self.k_parallel * self.vpe
-        )
+        zz = (z * q_zero + self.v1 * z) / (self.k_parallel * self.vpe)
         return make_tensor(
-            xx, xy, 0.0,
-            -xy, xx, 0.0,
-            0.0, 0.0, zz,
+            xx,
+            xy,
+            0.0,
+            -xy,
+            xx,
+            0.0,
+            0.0,
+            0.0,
+            zz,
         )
 
     def _oblique(self, z: np.ndarray) -> np.ndarray:
@@ -403,31 +422,24 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
         zn2 = plasma_zp(xn, self.sign_k) / SQRT_2
         zn3 = self.v0 * zn1 - zn2
         pn = (self.tau - 1.0) + yn * zn1
-        qn = (
-            self.v0 * (self.tau - 1.0) + yn * zn3
-        ) / math.sqrt(self.tau)
+        qn = (self.v0 * (self.tau - 1.0) + yn * zn3) / math.sqrt(self.tau)
 
         xx = np.sum((harmonics**2 * e1) * pn, axis=-1) / self.rho
         xy = -np.sum(harmonics * e3 * pn, axis=-1) * 1.0j
-        xz = (
-            np.sum(harmonics * e1 * qn, axis=-1)
-            / self.sqr
-            * self.sign_wc
-        )
+        xz = np.sum(harmonics * e1 * qn, axis=-1) / self.sqr * self.sign_wc
         yy = np.sum(e3 * pn, axis=-1) * 2.0 * self.rho + xx
-        yz = (
-            np.sum(e3 * qn, axis=-1)
-            * 1.0j
-            * self.sqr
-            * self.sign_wc
-        )
-        zz = (
-            np.sum(e1 * s * qn, axis=-1) + self.v1 * z
-        ) / (self.k_parallel * self.vpe)
+        yz = np.sum(e3 * qn, axis=-1) * 1.0j * self.sqr * self.sign_wc
+        zz = (np.sum(e1 * s * qn, axis=-1) + self.v1 * z) / (self.k_parallel * self.vpe)
         return make_tensor(
-            xx, xy, xz,
-            -xy, yy, yz,
-            xz, -yz, zz,
+            xx,
+            xy,
+            xz,
+            -xy,
+            yy,
+            yz,
+            xz,
+            -yz,
+            zz,
         )
 
 

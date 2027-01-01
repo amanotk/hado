@@ -36,9 +36,7 @@ def make_tensor(xx, xy, xz, yx, yy, yz, zx, zy, zz) -> np.ndarray:
     index = 0
     for row in range(3):
         for col in range(3):
-            tensor[..., row, col] = np.broadcast_to(
-                components[index], shape
-            )
+            tensor[..., row, col] = np.broadcast_to(components[index], shape)
             index += 1
     return tensor
 
