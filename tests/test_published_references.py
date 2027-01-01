@@ -185,3 +185,43 @@ def test_gary_madland_1985_whistler_anisotropy_published_points():
             assert growth_over_ion_cyclotron == pytest.approx(
                 expected_growth, rel=0.05, abs=15.0
             )
+
+
+def test_umeda2012_ring_beam_configuration_independent_roots():
+    """Umeda et al. (2012) ring-beam roots cross-checked against BO/PASS-K.
+
+    The expected roots below are from an independent BO/PASS-K calculation
+    with the same parameters. The published Figure 1 high-frequency curve is
+    deliberately not used as a reference; it is not reproduced by either
+    direct Vlasov integration or independent solvers.
+    """
+
+    wc = 0.3
+    background = hado.MagnetizedKineticEM(
+        wp=np.sqrt(0.9), wc=wc, vt=1.0, vd=0.0, n_max=24
+    )
+    beam = hado.MagnetizedRingKineticEM(
+        wp=np.sqrt(0.1),
+        wc=wc,
+        vt_para=1.0,
+        vt_perp=1.0,
+        v_ring=5.0,
+        vd=10.0,
+        n_max=20,
+        integration="quad",
+    )
+    solver = hado.ElectromagneticSolver(
+        [background, beam],
+        c=100.0,
+        root_options=hado.RootOptions(abs_tol=1.0e-12, rel_tol=1.0e-12),
+    )
+    cases = [
+        (0.2, 3.173124374741 + 0.230974350548j),
+        (0.3, 3.746274880031 + 0.089351498500j),
+    ]
+    for k, expected in cases:
+        wave = hado.Wave(k=k, theta_deg=40.0)
+        result = solver.find_root(wave, wc * expected)
+        assert result.converged
+        assert result.omega / wc == pytest.approx(expected, rel=2.0e-3, abs=2.0e-3)
+        assert result.residual < 1.0e-10

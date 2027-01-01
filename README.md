@@ -169,14 +169,21 @@ The test suite includes:
   - ion-beam and electron-anisotropy benchmark roots and branch tracing,
 - anisotropic bi-Maxwellian checks covering anisotropy, oblique propagation,
   and finite drift, including the cold-fluid limit,
-- ring-distribution quadrature and Bessel harmonic-sum convergence,
+- ring-distribution quadrature, Bessel harmonic-sum convergence, and a direct
+  velocity-space Vlasov-integral cross-check,
+- ring-beam full-solver roots cross-checked against independent BO/PASS-K
+  calculations,
 - normalization scaling and parameter-mode validation.
 
 ## Current limitations and next steps
 
 - Branch tracing is currently one-dimensional in `k` or `theta_deg`.
 - Polarization/eigenvector diagnostics are not yet ported to the new API.
-- A marimo/molab explorer application is planned on top of the public API.
+- Hosted molab deployment awaits a public repository or an authenticated
+  workflow.
+- The high-frequency ring-beam curve in Umeda et al. (2012) Fig. 1 is not
+  reproduced from the stated parameters and equations; direct Vlasov
+  integration and independent BO/PASS-K calculations agree with HADO instead.
 - Optional performance work (for example Numba for ring-distribution
   quadrature or batched harmonic assembly) will be considered only after
   profiling.

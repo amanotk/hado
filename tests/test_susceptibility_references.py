@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy import special
 
 import hado
 
@@ -215,6 +216,76 @@ def test_ring_bessel_harmonic_sum_convergence():
     assert all(errors[index + 1] < errors[index] for index in range(len(errors) - 1))
     assert errors[n_max_values.index(16)] < 1.0e-5
     assert errors[n_max_values.index(24)] < 1.0e-12
+
+
+def test_ring_tensor_matches_direct_vlasov_integral():
+    """Cross-check the analytic ring tensor against velocity-space quadrature."""
+
+    wp, wc = 1.0, 0.7
+    vt_para, vt_perp = 0.3, 0.25
+    v_ring, vd = 0.4, 0.1
+    k, theta_deg = np.hypot(0.6, 0.25), np.degrees(np.arctan2(0.25, 0.6))
+    n_max = 6
+    omega = 1.1 + 0.2j
+    k_para = k * np.cos(np.radians(theta_deg))
+    k_perp = k * np.sin(np.radians(theta_deg))
+
+    b = v_ring / (np.sqrt(2.0) * vt_perp)
+    A = np.exp(-(b**2)) + np.sqrt(np.pi) * b * special.erfc(-b)
+    f_perp_norm = 1.0 / (2.0 * np.pi * A * vt_perp**2)
+
+    nodes, weights = np.polynomial.legendre.leggauss(80)
+    v_para = vd + 10.0 * vt_para * nodes
+    v_perp = 10.0 * vt_perp * (nodes + 1.0)
+    w_para = 10.0 * vt_para * weights
+    w_perp = 10.0 * vt_perp * weights
+    V_PAR, V_PER = np.meshgrid(v_para, v_perp, indexing="ij")
+    W_PAR, W_PER = np.meshgrid(w_para, w_perp, indexing="ij")
+    F_para = np.exp(-((V_PAR - vd) ** 2) / (2.0 * vt_para**2)) / (
+        np.sqrt(2.0 * np.pi) * vt_para
+    )
+    dF_para = -((V_PAR - vd) / vt_para**2) * F_para
+    F_perp = f_perp_norm * np.exp(-((V_PER - v_ring) ** 2) / (2.0 * vt_perp**2))
+    dF_perp = -((V_PER - v_ring) / vt_perp**2) * F_perp
+    dF_dv_para = dF_para * F_perp
+    dF_dv_perp = F_para * dF_perp
+    measure = 2.0 * np.pi * V_PER * W_PAR * W_PER
+
+    direct = np.zeros((3, 3), dtype=np.complex128)
+    for n in range(-n_max, n_max + 1):
+        denominator = omega - k_para * V_PAR - n * wc
+        argument = k_perp * V_PER / wc
+        J = special.jv(n, argument)
+        Jp = 0.5 * (special.jv(n - 1, argument) - special.jv(n + 1, argument))
+        U = V_PER * k_para * dF_dv_para + (omega - k_para * V_PAR) * dF_dv_perp
+        W = (omega - n * wc) * dF_dv_para + (n * wc * V_PAR / V_PER) * dF_dv_perp
+        matrix = np.empty((80, 80, 3, 3), dtype=np.complex128)
+        matrix[..., 0, 0] = (n**2 * wc**2) / (k_perp**2 * V_PER) * J**2 * U
+        matrix[..., 0, 1] = 1j * n * wc / k_perp * J * Jp * U
+        matrix[..., 0, 2] = n * wc / k_perp * J**2 * W
+        matrix[..., 1, 0] = -1j * n * wc / k_perp * J * Jp * U
+        matrix[..., 1, 1] = V_PER * Jp**2 * U
+        matrix[..., 1, 2] = -1j * V_PER * J * Jp * W
+        matrix[..., 2, 0] = n * wc * V_PAR / (k_perp * V_PER) * J**2 * U
+        matrix[..., 2, 1] = 1j * V_PAR * J * Jp * U
+        matrix[..., 2, 2] = V_PAR * J**2 * W
+        integrand = (matrix / denominator[..., None, None]) * measure[..., None, None]
+        direct += integrand.sum(axis=(0, 1))
+    direct *= wp**2
+
+    species = hado.MagnetizedRingKineticEM(
+        wp=wp,
+        wc=wc,
+        vt_para=vt_para,
+        vt_perp=vt_perp,
+        v_ring=v_ring,
+        vd=vd,
+        n_max=n_max,
+        integration="quad",
+    )
+    wave = hado.Wave(k=k, theta_deg=theta_deg)
+    analytic = species.prepare(wave.normalized(NORM), NORM)(omega)
+    assert analytic == pytest.approx(direct, rel=1e-6, abs=1e-8)
 
 
 def test_cold_magnetized_tensor_elements_match_closed_form():

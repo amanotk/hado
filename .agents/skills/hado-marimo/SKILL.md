@@ -51,8 +51,9 @@ Notes:
 - `MagnetizedKineticEM` requires nonzero signed `wc`; electrons normally use
   negative `wc`. `MagnetizedRingKineticEM` also follows the signed-`wc`
   convention.
-- Ring high-frequency published benchmark is still being checked; do not hide
-  discrepancies in notebook output.
+- The published Umeda et al. (2012) high-frequency ring-beam curve is not
+  reproduced by direct Vlasov integration or independent BO/PASS-K roots; do
+  not present that digitized curve as a validated target.
 
 ## marimo style
 
