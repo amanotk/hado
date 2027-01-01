@@ -86,8 +86,10 @@ frequencies by `normalization.frequency` to recover physical frequency.
   - magnetized anisotropic kinetic electromagnetic (parallel and oblique),
   - magnetized ring-distribution kinetic electromagnetic,
   - parallel-propagating cold and kinetic electromagnetic.
-- `roots.py` — Muller and secant root finders with convergence safeguards,
-  known-root deflation, and structured results.
+- `roots.py` — Muller, safeguarded secant, and `scipy.optimize.newton`
+  root-finding backends with convergence safeguards, known-root deflation,
+  and structured results. Select one with
+  `RootOptions(method="muller" | "secant" | "newton")`.
 - `solver.py` — electrostatic, electromagnetic, and parallel-propagation
   dispersion equations; root search; 1D branch tracing.
 - `branch.py` — `Seed`, `Branch`, branch continuation, and ASCII export.

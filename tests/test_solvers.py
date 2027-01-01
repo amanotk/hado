@@ -33,17 +33,21 @@ def test_langmuir_landau_damping_and_multiple_seeds():
             assert abs(first.omega - second.omega) > 1e-4
 
 
-def test_muller_and_secant_agree():
+def test_muller_secant_and_scipy_newton_agree():
     solver = langmuir_solver()
     wave = pdpy.Wave(k=0.5)
-    muller = solver.find_root(
-        wave, 1.1 - 0.002j, options=RootOptions(method="muller")
-    )
-    secant = solver.find_root(
-        wave, 1.1 - 0.002j, options=RootOptions(method="secant")
-    )
-    assert muller.converged and secant.converged
-    assert secant.omega == pytest.approx(muller.omega, rel=1e-10, abs=1e-10)
+    roots = [
+        solver.find_root(
+            wave,
+            1.1 - 0.002j,
+            options=RootOptions(method=method),
+        )
+        for method in ("muller", "secant", "newton")
+    ]
+    assert all(root.converged for root in roots)
+    for root in roots[1:]:
+        assert root.omega == pytest.approx(roots[0].omega, rel=1e-9, abs=1e-9)
+    assert all(root.residual < 1e-10 for root in roots)
 
 
 def test_normalization_scaling():

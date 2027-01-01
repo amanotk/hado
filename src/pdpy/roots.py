@@ -5,22 +5,30 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 from typing import Callable, Literal
+import warnings
 
 import numpy as np
+from scipy import optimize
 
 
 @dataclass(frozen=True)
 class RootOptions:
-    """Settings shared by all root-finding and seed-search operations."""
+    """Settings shared by all root-finding and seed-search operations.
 
-    method: Literal["muller", "secant"] = "muller"
+    ``method="newton"`` uses :func:`scipy.optimize.newton`. Since the built-in
+    dispersion equations do not currently provide an analytic derivative,
+    SciPy uses its secant fallback in that case. ``method="secant"`` selects
+    the package's own safeguarded secant implementation.
+    """
+
+    method: Literal["muller", "secant", "newton"] = "muller"
     max_iter: int = 100
     abs_tol: float = 1.0e-12
     rel_tol: float = 1.0e-12
 
     def __post_init__(self) -> None:
-        if self.method not in {"muller", "secant"}:
-            raise ValueError("method must be 'muller' or 'secant'")
+        if self.method not in {"muller", "secant", "newton"}:
+            raise ValueError("method must be 'muller', 'secant', or 'newton'")
         if self.max_iter < 1:
             raise ValueError("max_iter must be at least 1")
         if self.abs_tol <= 0.0 or self.rel_tol <= 0.0:
@@ -92,7 +100,7 @@ def _stagnated(
     false convergence from being reported as a root.
     """
 
-    ceiling = max(100.0 * options.abs_tol, 1.0e-10)
+    ceiling = max(options.abs_tol, 1.0e-10)
     return _step_is_small(z_new, z_old, options) and residual <= ceiling
 
 
@@ -266,6 +274,79 @@ def secant(
     )
 
 
+def scipy_newton(
+    func: Callable[[complex], complex],
+    z0: complex,
+    z1: complex,
+    options: RootOptions,
+) -> RootResult:
+    """Find a complex root using :func:`scipy.optimize.newton`.
+
+    SciPy's scalar ``newton`` implementation works for complex variables. If
+    no derivative is supplied it falls back to the secant method, using the
+    second initial guess as ``x1``. SciPy stops on a small step, so the final
+    residual is checked here before reporting convergence.
+    """
+
+    z0 = complex(z0)
+    z1 = complex(z1)
+    if z0 == z1:
+        z1 = z1 + (0.01 * abs(z1) if z1 != 0.0 else 1.0e-3)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        try:
+            root, info = optimize.newton(
+                func,
+                z0,
+                x1=z1,
+                tol=options.abs_tol,
+                rtol=options.rel_tol,
+                maxiter=options.max_iter,
+                full_output=True,
+                disp=False,
+            )
+        except (ArithmeticError, FloatingPointError, RuntimeError, ValueError) as exc:
+            return _failure(
+                z0, math.inf, 0, f"SciPy newton failed: {exc}"
+            )
+
+    omega = complex(root)
+    value = _evaluate(func, omega)
+    if value is None:
+        return _failure(
+            omega,
+            math.inf,
+            int(getattr(info, "iterations", 0)),
+            "function evaluation was not finite at the SciPy newton result",
+        )
+    residual = abs(value)
+    iterations = int(getattr(info, "iterations", 0))
+    converged = bool(getattr(info, "converged", False))
+    if not converged:
+        return _failure(
+            omega,
+            residual,
+            iterations,
+            f"SciPy newton did not converge after {iterations} iterations",
+        )
+
+    ceiling = max(options.abs_tol, 1.0e-10)
+    if residual > ceiling:
+        return _failure(
+            omega,
+            residual,
+            iterations,
+            "SciPy newton stopped on step size but the residual was too large",
+        )
+    return _success(
+        omega,
+        residual,
+        iterations,
+        "SciPy newton converged",
+    )
+
+
 def find_root_with_options(
     func: Callable[[complex], complex],
     z0: complex,
@@ -276,4 +357,6 @@ def find_root_with_options(
 
     if options.method == "muller":
         return muller(func, z0, z1, options)
+    if options.method == "newton":
+        return scipy_newton(func, z0, z1, options)
     return secant(func, z0, z1, options)
