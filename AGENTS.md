@@ -73,9 +73,11 @@ Follow the repository owner's rules from `~/pic-nix/AGENTS.md`:
   then wait for an explicit yes.
 - Ask the user before creating new files that should be committed.
 - Check the current branch before starting work.
-- Current transitional policy: work directly on `main` is permitted for now.
-  Branch rules similar to `~/pic-nix/AGENTS.md` (`develop`, `feature/*`,
-  `experimental/*`) will be introduced later.
+- Follow the branch structure from `~/pic-nix/AGENTS.md`: `main` is stable,
+  `develop` is the next-release integration branch, focused work uses
+  `feature/*`, and research or risky multi-step work uses `experimental/*`.
+- CI runs automatically on `main` and `develop` and on pull requests targeting
+  them. Run CI on an experimental branch manually when it should be green.
 - Do not rebase or rewrite history unless explicitly instructed.
 - Do not push directly to `main` or `develop` unless explicitly instructed.
 
