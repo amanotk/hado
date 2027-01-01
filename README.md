@@ -101,15 +101,18 @@ frequencies by `normalization.frequency` to recover physical frequency.
 The test suite includes:
 
 - plasma dispersion function and scaled Bessel function identities,
-- tensor element reference values from the original implementation,
+- direct reference-value tests for every built-in susceptibility model,
 - cold-limit checks of kinetic models against the full cold-fluid tensor
   including drift and oblique wave-vector terms,
 - isotropic-limit equivalence of the anisotropic kinetic model,
-- cold two-fluid polynomial roots checked against the general electromagnetic
-  solver,
-- Langmuir-wave Landau damping,
-- ion-beam instability branch tracing,
-- electron-anisotropy instability branch tracing including the parallel limit,
+- full-solver known-root checks:
+  - Langmuir-wave Landau damping,
+  - cold unmagnetized electromagnetic roots,
+  - electrostatic tensor cold-plasma roots,
+  - parallel cold-plasma polynomial roots,
+  - two-fluid polynomial roots checked against the general electromagnetic
+    solver,
+  - ion-beam and electron-anisotropy benchmark roots and branch tracing,
 - normalization scaling and parameter-mode validation.
 
 ## Current limitations and next steps
