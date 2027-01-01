@@ -1,11 +1,120 @@
 # PDPY Port
 
-New repository for porting the PDPY plasma dispersion solver package.
+Modern Python port of the PDPY plasma dispersion relation solver package.
+The project prioritizes mathematical and physical validity, a clean extensible
+API, and an interactive workflow suitable for marimo/molab notebooks.
+Performance work comes after correctness and validation.
 
 ## Layout
 
-- `pdpy/` — original upstream Python implementation, kept locally as a reference.
-  It is excluded from this repository because it has its own Git history.
+- `src/pdpy/` — new implementation.
+- `tests/` — physics and mathematics validation tests.
+- `reference/pdpy/` — original upstream implementation kept locally as a
+  reference. It has its own Git history and is excluded from this repository.
 
-This repository uses English for documentation, code, comments, commit messages,
+The new code uses English for documentation, code, comments, commit messages,
 and issues.
+
+## Installation for development
+
+```bash
+python3 -m pip install -e ".[dev]"
+python3 -m pytest
+```
+
+Runtime dependencies are NumPy and SciPy. There is no required Fortran or
+compiled extension.
+
+## Quick example
+
+```python
+import numpy as np
+import pdpy
+
+# Unmagnetized kinetic electrostatic solver
+species = pdpy.UnmagnetizedKineticES(wp=1.0, vt=0.5)
+solver = pdpy.ElectrostaticSolver([species])
+wave = pdpy.Wave(k=0.5)
+
+root = solver.find_root(wave, 1.1 - 0.002j)
+print(root.omega)  # ~1.10573 - 0.00216j (Landau-damped Langmuir wave)
+
+seed = pdpy.Seed(root.omega, wave, root.residual, root.iterations)
+branch = solver.trace(seed, "k", np.linspace(0.3, 0.8, 26))
+print(branch.wre, branch.wim, branch.residual)
+```
+
+For a cold magnetized plasma:
+
+```python
+solver = pdpy.ElectromagneticSolver(
+    [
+        pdpy.MagnetizedColdEM(wp=1.0, wc=-0.5),
+        pdpy.MagnetizedColdEM(wp=0.1, wc=0.005),
+    ],
+    c=1.0,
+)
+seeds = solver.search_seeds(
+    pdpy.Wave(k=0.7, theta_deg=30.0),
+    real_guesses=[0.1, 0.5, 1.0],
+    imag_guesses=[0.0],
+)
+branch = solver.trace(seeds[0], "theta_deg", np.linspace(0.0, 90.0, 91))
+```
+
+Frequencies returned by root finding and branch tracing are expressed in the
+solver's normalized frequency unit. With the default `Normalization()`
+(frequency = 1, velocity = 1), they are already in the same dimensionless units
+as the input parameters. With a physical normalization, multiply returned
+frequencies by `normalization.frequency` to recover physical frequency.
+
+## Code structure
+
+- `normalization.py` — immutable frequency/velocity/length normalization.
+- `wave.py` — `Wave` and normalized wave-vector components.
+- `special.py` — plasma dispersion function `Z`, its derivative, and scaled
+  modified Bessel functions with stable evaluation.
+- `susceptibility.py` — `Species` / `PreparedSusceptibility` interfaces and
+  tensor helpers. A species is an immutable parameter object; `prepare()`
+  performs all wave-vector-only work (Bessel sums, harmonic arrays, quadrature)
+  once for repeated frequency evaluations.
+- `models/` — built-in susceptibility models:
+  - unmagnetized kinetic electrostatic and electromagnetic,
+  - magnetized cold electromagnetic,
+  - magnetized isotropic kinetic electromagnetic (parallel, perpendicular,
+    oblique),
+  - magnetized anisotropic kinetic electromagnetic (parallel and oblique),
+  - magnetized ring-distribution kinetic electromagnetic,
+  - parallel-propagating cold and kinetic electromagnetic.
+- `roots.py` — Muller and secant root finders with convergence safeguards,
+  known-root deflation, and structured results.
+- `solver.py` — electrostatic, electromagnetic, and parallel-propagation
+  dispersion equations; root search; 1D branch tracing.
+- `branch.py` — `Seed`, `Branch`, branch continuation, and ASCII export.
+- `two_fluid.py` — analytic cold two-fluid polynomial solver used as an
+  independent validation check.
+
+## Physics and mathematics checks
+
+The test suite includes:
+
+- plasma dispersion function and scaled Bessel function identities,
+- tensor element reference values from the original implementation,
+- cold-limit checks of kinetic models against the full cold-fluid tensor
+  including drift and oblique wave-vector terms,
+- isotropic-limit equivalence of the anisotropic kinetic model,
+- cold two-fluid polynomial roots checked against the general electromagnetic
+  solver,
+- Langmuir-wave Landau damping,
+- ion-beam instability branch tracing,
+- electron-anisotropy instability branch tracing including the parallel limit,
+- normalization scaling and parameter-mode validation.
+
+## Current limitations and next steps
+
+- Branch tracing is currently one-dimensional in `k` or `theta_deg`.
+- Polarization/eigenvector diagnostics are not yet ported to the new API.
+- A marimo/molab explorer application is planned on top of the public API.
+- Optional performance work (for example Numba for ring-distribution
+  quadrature or batched harmonic assembly) will be considered only after
+  profiling.

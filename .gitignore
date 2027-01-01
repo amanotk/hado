@@ -1,5 +1,13 @@
 # Original upstream checkout kept as a local reference
-/pdpy/
+/reference/
+
+# Python build and cache files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
 
 # Common temporary and OS/editor files
 *.swp
