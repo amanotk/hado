@@ -76,7 +76,21 @@ seeds = solver.search_seeds(
     imag_guesses=[0.0],
 )
 branch = solver.trace(seeds[0], "theta_deg", np.linspace(0.0, 90.0, 91))
+polarization = solver.branch_polarization(branch)
 ```
+
+For electromagnetic solvers, `solver.polarization(wave, omega)` returns the
+complex Gary/Stix electric-field polarization index
+
+```text
+P = -i (Ey / Ex) * sign(Re omega)
+```
+
+Positive real parts correspond to right-hand polarization (electron gyration
+sense) and negative real parts to left-hand polarization (ion sense).
+`branch_polarization(branch)` evaluates it at every converged branch point;
+the real part is the usual handedness diagnostic, while circular polarization
+has `P = ±1` and linear polarization has `Re(P) = 0`.
 
 Frequencies returned by root finding and branch tracing are expressed in the
 solver's normalized frequency unit. With the default `Normalization()`
@@ -124,7 +138,8 @@ frequencies by `normalization.frequency` to recover physical frequency.
   and structured results. Select one with
   `RootOptions(method="muller" | "secant" | "newton")`.
 - `solver.py` — electrostatic, electromagnetic, and parallel-propagation
-  dispersion equations; root search; 1D branch tracing.
+  dispersion equations; root search; 1D branch tracing; electric-field
+  eigenvectors and polarization diagnostics.
 - `branch.py` — `Seed`, `Branch`, branch continuation, and ASCII export.
 - `two_fluid.py` — analytic cold two-fluid polynomial solver used as an
   independent validation check.
@@ -169,6 +184,8 @@ The test suite includes:
   - ion-beam and electron-anisotropy benchmark roots and branch tracing,
 - anisotropic bi-Maxwellian checks covering anisotropy, oblique propagation,
   and finite drift, including the cold-fluid limit,
+- electric-field polarization checks for circular, linear, and branch
+  diagnostics,
 - ring-distribution quadrature, Bessel harmonic-sum convergence, and a direct
   velocity-space Vlasov-integral cross-check,
 - ring-beam full-solver roots cross-checked against independent BO/PASS-K
@@ -178,7 +195,6 @@ The test suite includes:
 ## Current limitations and next steps
 
 - Branch tracing is currently one-dimensional in `k` or `theta_deg`.
-- Polarization/eigenvector diagnostics are not yet ported to the new API.
 - Hosted molab deployment awaits a public repository or an authenticated
   workflow.
 - The high-frequency ring-beam curve in Umeda et al. (2012) Fig. 1 is not

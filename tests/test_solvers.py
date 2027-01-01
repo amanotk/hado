@@ -259,3 +259,48 @@ def test_solver_validation_and_root_options():
         RootOptions(max_iter=0)
     with pytest.raises(ValueError):
         RootOptions(abs_tol=0.0)
+
+
+def test_polarization_definition_and_branch_diagnostic():
+    right = hado.polarization_from_electric_field([1.0, 1.0j, 0.0], 1.0)
+    left = hado.polarization_from_electric_field([1.0, -1.0j, 0.0], 1.0)
+    flipped = hado.polarization_from_electric_field([1.0, 1.0j, 0.0], -1.0)
+    linear = hado.polarization_from_electric_field([1.0, 1.0, 0.0], 1.0)
+    undefined = hado.polarization_from_electric_field([0.0, 1.0, 0.0], 1.0)
+    assert right == pytest.approx(1.0)
+    assert left == pytest.approx(-1.0)
+    assert flipped == pytest.approx(-1.0)
+    assert linear.real == pytest.approx(0.0)
+    assert np.isnan(undefined.real)
+
+    batch = hado.polarization_from_electric_field(
+        np.array([[1.0, 1.0j, 0.0], [1.0, -1.0j, 0.0]]),
+        np.array([1.0, 1.0]),
+    )
+    assert batch == pytest.approx([1.0, -1.0])
+
+    solver = hado.ElectromagneticSolver(
+        [hado.MagnetizedColdEM(wp=1.0, wc=-1.0)],
+        c=10.0,
+    )
+    wave = hado.Wave(k=0.2, theta_deg=0.0)
+    root = solver.find_root(wave, 0.8)
+    assert root.converged
+    field = solver.electric_field(wave, root.omega)
+    assert np.linalg.norm(field) == pytest.approx(1.0)
+    tensor = solver.prepare(wave).dispersion_tensor(root.omega)
+    assert np.linalg.norm(tensor @ field) < 1.0e-4
+    assert solver.polarization(wave, root.omega) == pytest.approx(1.0)
+
+    seed = hado.Seed(root.omega, wave, root.residual, root.iterations)
+    branch = solver.trace(seed, "k", [0.15, 0.2, 0.25])
+    assert np.all(branch.converged)
+    polarization = solver.branch_polarization(branch)
+    assert polarization == pytest.approx(np.ones(3))
+    assert branch.wave_at(1) == wave
+
+    electrostatic = hado.ElectrostaticSolver(
+        [hado.UnmagnetizedKineticES(wp=1.0, vt=0.5)]
+    )
+    with pytest.raises(NotImplementedError):
+        electrostatic.polarization(hado.Wave(k=0.5), 1.1)

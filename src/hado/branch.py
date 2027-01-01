@@ -37,6 +37,15 @@ class Branch:
     def __len__(self) -> int:
         return len(self.values)
 
+    def wave_at(self, index: int) -> Wave:
+        """Return the wave vector corresponding to ``values[index]``."""
+
+        return _wave_with_parameter(
+            self.seed.wave,
+            self.parameter,
+            float(self.values[index]),
+        )
+
     @property
     def omega_real(self) -> np.ndarray:
         return self.omega.real

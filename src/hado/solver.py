@@ -42,6 +42,67 @@ def determinant_3x3(matrix: np.ndarray) -> np.ndarray:
     )
 
 
+def _electric_field_from_tensor(matrix: np.ndarray) -> np.ndarray:
+    """Return the normalized null electric-field eigenvector of a tensor."""
+
+    array = np.asarray(matrix, dtype=np.complex128)
+    if array.shape[-2:] != (3, 3):
+        raise ValueError("dispersion tensor must have trailing shape (3, 3)")
+    _, _, vh = np.linalg.svd(array)
+    vectors = vh[..., -1, :].conj()
+    norms = np.linalg.norm(vectors, axis=-1, keepdims=True)
+    if np.any(norms == 0.0):
+        raise ValueError("dispersion tensor has no finite electric-field eigenvector")
+    vectors = vectors / norms
+    # Fix the arbitrary complex phase by making the largest component real positive.
+    index = np.argmax(np.abs(vectors), axis=-1)
+    dominant = np.take_along_axis(vectors, np.asarray(index)[..., np.newaxis], axis=-1)
+    phase = dominant[..., 0] / np.abs(dominant[..., 0])
+    vectors = vectors * np.conj(phase)[..., np.newaxis]
+    return vectors
+
+
+def polarization_from_electric_field(electric_field, omega) -> complex | np.ndarray:
+    """Compute the Gary/Stix electric-field polarization index.
+
+    The polarization index is
+
+    .. math::
+
+        P = -i \\frac{E_y}{E_x} \\frac{\\operatorname{Re}\\omega}
+        {|\\operatorname{Re}\\omega|}.
+
+    Positive real parts correspond to right-hand polarization (the sense of
+    electron gyration) and negative real parts to left-hand polarization (the
+    sense of ion gyration). Circularly polarized waves have ``P = ±1`` and
+    linearly polarized waves have ``Re(P) = 0``. The sign factor uses ``+1``
+    when ``Re(omega) == 0``.
+
+    Parameters
+    ----------
+    electric_field:
+        Complex electric-field vector with last axis length three. Leading
+        axes may describe a batch of frequencies.
+    omega:
+        Frequency or array of frequencies matching the leading axes of
+        ``electric_field``.
+    """
+
+    field = np.asarray(electric_field, dtype=np.complex128)
+    if field.shape[-1] != 3:
+        raise ValueError("electric_field must have last axis length three")
+    z = np.asarray(omega, dtype=np.complex128)
+    sign = np.where(np.real(z) < 0.0, -1.0, 1.0)
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        result = -1j * field[..., 1] / field[..., 0] * sign
+    norms = np.linalg.norm(field, axis=-1)
+    invalid = np.abs(field[..., 0]) <= 1.0e-12 * np.maximum(norms, 1.0e-300)
+    result = np.where(invalid, complex(np.nan, np.nan), result)
+    if np.ndim(result) == 0:
+        return complex(result)
+    return result
+
+
 class PreparedEquation(ABC):
     """A dispersion equation prepared for a fixed wave vector."""
 
@@ -52,6 +113,11 @@ class PreparedEquation(ABC):
     def dispersion_tensor(self, omega) -> np.ndarray:
         raise NotImplementedError(
             "this dispersion equation does not define a 3x3 dispersion tensor"
+        )
+
+    def electric_field(self, omega) -> np.ndarray:
+        raise NotImplementedError(
+            "this dispersion equation does not define an electric-field eigenvector"
         )
 
 
@@ -119,6 +185,9 @@ class _PreparedElectromagnetic(PreparedEquation):
         tensor = self.dispersion_tensor(omega)
         determinant = determinant_3x3(tensor)
         return determinant / (self.c_normalized**6)
+
+    def electric_field(self, omega) -> np.ndarray:
+        return _electric_field_from_tensor(self.dispersion_tensor(omega))
 
 
 class _PreparedParallel(PreparedEquation):
@@ -246,6 +315,40 @@ class DispersionSolver(ABC):
         """Evaluate the 3x3 dispersion tensor where supported."""
 
         return self.prepare(wave).dispersion_tensor(omega)
+
+    def electric_field(self, wave: Wave, omega) -> np.ndarray:
+        """Return the normalized electric-field eigenvector of a mode."""
+
+        return self.prepare(wave).electric_field(omega)
+
+    def polarization(self, wave: Wave, omega) -> complex | np.ndarray:
+        """Return the Gary/Stix electric-field polarization index.
+
+        The definition is ``P = -i (E_y / E_x) sign(Re omega)``. Positive
+        ``Re(P)`` denotes right-hand polarization (electron gyration sense)
+        and negative ``Re(P)`` denotes left-hand polarization (ion sense).
+        Circular polarization has ``P = ±1``; linear polarization has
+        ``Re(P) = 0``. The complex value is returned for elliptical
+        polarization.
+        """
+
+        field = self.electric_field(wave, omega)
+        return polarization_from_electric_field(field, omega)
+
+    def branch_polarization(self, branch: Branch) -> np.ndarray:
+        """Compute the polarization index at every converged branch point."""
+
+        if not isinstance(branch, Branch):
+            raise TypeError("branch must be a Branch instance")
+        result = np.full(len(branch), complex(np.nan, np.nan), dtype=np.complex128)
+        for index in range(len(branch)):
+            if not bool(branch.converged[index]):
+                continue
+            result[index] = self.polarization(
+                branch.wave_at(index),
+                complex(branch.omega[index]),
+            )
+        return result
 
     @staticmethod
     def _scalar_value(value) -> complex:

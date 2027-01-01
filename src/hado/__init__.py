@@ -19,6 +19,7 @@ from .solver import (
     ElectrostaticSolver,
     ParallelElectromagneticSolver,
     determinant_3x3,
+    polarization_from_electric_field,
 )
 from .special import plasma_z, plasma_zp, scaled_iv, scaled_ivp
 from .susceptibility import (
@@ -60,6 +61,7 @@ __all__ = [
     "determinant_3x3",
     "get_coeff",
     "plasma_z",
+    "polarization_from_electric_field",
     "plasma_zp",
     "scaled_iv",
     "scaled_ivp",

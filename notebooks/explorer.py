@@ -33,7 +33,8 @@ def _(mo):
         "# HADO dispersion explorer\n\n"
         "Solve a linear plasma dispersion relation, inspect the root, and "
         "trace the corresponding branch in `k` or propagation angle "
-        "`theta_deg`. Frequencies are returned in the solver's normalized "
+        "`theta_deg`. Electromagnetic cases also show the electric-field "
+        "polarization. Frequencies are returned in the solver's normalized "
         "frequency unit."
     )
     return
@@ -90,7 +91,7 @@ def _(hado, np):
                 },
             }
 
-        if name == "Electron anisotropy":
+        if name == "Standard bi-Maxwellian":
             mass_ratio = 1836.0
             c = 1.0
             anisotropy = 4.67
@@ -131,9 +132,9 @@ def _(hado, np):
         raise ValueError(f"unknown preset: {name}")
 
     preset_names = [
+        "Standard bi-Maxwellian",
         "Langmuir damping",
         "Ion beam instability",
-        "Electron anisotropy",
     ]
     return build_case, preset_names
 
@@ -267,8 +268,10 @@ def _(
             )
             seed = hado.Seed(root.omega, wave, root.residual, root.iterations)
             branch = case["solver"].trace(seed, parameter, values)
+            has_polarization = isinstance(case["solver"], hado.ElectromagneticSolver)
 
-            fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+            ncols = 3 if has_polarization else 2
+            fig, axes = plt.subplots(1, ncols, figsize=(5 * ncols, 4))
             axes[0].plot(branch.values, branch.omega_real, color="tab:blue", lw=1.8)
             axes[0].set_xlabel(parameter)
             axes[0].set_ylabel(r"Re($\omega$)")
@@ -281,6 +284,29 @@ def _(
             axes[1].set_ylabel(r"Im($\omega$)")
             axes[1].set_title("Growth / damping rate")
             axes[1].grid(alpha=0.25)
+
+            polarization_text = ""
+            if has_polarization:
+                polarization = case["solver"].branch_polarization(branch)
+                root_polarization = case["solver"].polarization(wave, root.omega)
+                axes[2].plot(
+                    branch.values,
+                    polarization.real,
+                    color="tab:green",
+                    lw=1.8,
+                )
+                axes[2].axhline(0.0, color="black", lw=0.8)
+                axes[2].axhline(1.0, color="gray", lw=0.6, ls="--")
+                axes[2].axhline(-1.0, color="gray", lw=0.6, ls="--")
+                axes[2].set_ylim(-1.1, 1.1)
+                axes[2].set_xlabel(parameter)
+                axes[2].set_ylabel(r"Re($P$)")
+                axes[2].set_title("Polarization (right + / left -)")
+                axes[2].grid(alpha=0.25)
+                polarization_text = (
+                    f"\n\n**Polarization:** `P = {root_polarization.real:+.6g} "
+                    f"{root_polarization.imag:+.6g}j`"
+                )
             fig.tight_layout()
 
             output = mo.vstack(
@@ -290,7 +316,7 @@ def _(
                         **Root:** `{root.omega.real:.8g} {root.omega.imag:+.8g}j`
 
                         **Residual:** `{root.residual:.3e}`  
-                        **Branch points converged:** `{branch.converged.sum()} / {len(branch)}`
+                        **Branch points converged:** `{branch.converged.sum()} / {len(branch)}`{polarization_text}
                         """
                     ),
                     fig,

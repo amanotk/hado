@@ -46,11 +46,19 @@ Notes:
   `normalization.frequency` to recover physical frequency.
 - `root.converged` and `root.residual` should always be checked/displayed.
 - Branch tracing returns `Branch.values`, `omega_real`, `omega_imag`,
-  `residual`, and `converged`.
+  `residual`, and `converged`. Use `branch.wave_at(index)` to recover the wave
+  vector at a branch point.
+- Electromagnetic solvers provide `solver.electric_field(wave, omega)`,
+  `solver.polarization(wave, omega)`, and
+  `solver.branch_polarization(branch)`. The polarization convention is
+  `P = -i (Ey / Ex) sign(Re omega)`; positive real parts are right-hand
+  (electron gyration sense) and negative real parts are left-hand.
 - `RootOptions(method="muller" | "secant" | "newton")` selects the root finder.
 - `MagnetizedKineticEM` requires nonzero signed `wc`; electrons normally use
   negative `wc`. `MagnetizedRingKineticEM` also follows the signed-`wc`
   convention.
+- The default explorer preset is the standard bi-Maxwellian electron
+  anisotropy case; ring distributions are intentionally not exposed there yet.
 - The published Umeda et al. (2012) high-frequency ring-beam curve is not
   reproduced by direct Vlasov integration or independent BO/PASS-K roots; do
   not present that digitized curve as a validated target.
