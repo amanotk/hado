@@ -1,0 +1,8 @@
+# Original upstream checkout kept as a local reference
+/pdpy/
+
+# Common temporary and OS/editor files
+*.swp
+*.swo
+*~
+.DS_Store
