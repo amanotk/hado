@@ -37,10 +37,10 @@ def _bessel_j_derivative(n: np.ndarray, x) -> np.ndarray:
 class _PreparedMagnetizedRingKineticEM(PreparedTensor):
     wp2: float
     wc: float
-    vpa: float
-    vpe: float
+    vt_para: float
+    vt_perp: float
     vd: float
-    k_parallel: float
+    k_para: float
     k_perp: float
     harmonics: np.ndarray
     an1: np.ndarray
@@ -53,65 +53,66 @@ class _PreparedMagnetizedRingKineticEM(PreparedTensor):
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
         nn = self.harmonics
-        vpa = SQRT_2 * self.vpa
-        vpe = SQRT_2 * self.vpe
-        vd = self.vd / vpa
-        tau = vpe / vpa
-        ww = z / (self.k_parallel * vpa)
-        kpa = (self.k_parallel * vpa) / self.wc
-        kpe = (self.k_perp * vpe) / self.wc
-        # The Landau contour depends on the sign of k_parallel, not on the
+        vt_para = SQRT_2 * self.vt_para
+        vt_perp = SQRT_2 * self.vt_perp
+        vd = self.vd / vt_para
+        tau = vt_perp / vt_para
+        ww = z / (self.k_para * vt_para)
+        k_para_scaled = (self.k_para * vt_para) / self.wc
+        k_perp_scaled = (self.k_perp * vt_perp) / self.wc
+        # The Landau contour depends on the sign of k_para, not on the
         # signed cyclotron frequency.
-        sig = 1.0 if self.k_parallel > 0.0 else -1.0
+        sig = 1.0 if self.k_para > 0.0 else -1.0
         ww_expanded = ww[..., np.newaxis]
-        zeta = ww_expanded - vd - nn / kpa
-        eta = ww_expanded - nn / kpa
+        zeta = ww_expanded - vd - nn / k_para_scaled
+        eta = ww_expanded - nn / k_para_scaled
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             zn1 = plasma_z(zeta, sig)
             zn2 = plasma_zp(zeta, sig)
 
             xx = -np.sum(
-                (nn**2 / kpe**2)
-                * (tau**2 * self.an1 * zn2 - 2.0 * nn / kpa * self.an2 * zn1),
+                (nn**2 / k_perp_scaled**2)
+                * (tau**2 * self.an1 * zn2 - 2.0 * nn / k_para_scaled * self.an2 * zn1),
                 axis=-1,
             )
             xy = -np.sum(
                 1.0j
                 * nn
-                / kpe
-                * (tau**2 * self.bn1 * zn2 - 2.0 * nn / kpa * self.bn2 * zn1),
+                / k_perp_scaled
+                * (tau**2 * self.bn1 * zn2 - 2.0 * nn / k_para_scaled * self.bn2 * zn1),
                 axis=-1,
             )
             xz = -np.sum(
                 nn
-                / kpe
+                / k_perp_scaled
                 * (
                     tau * eta * self.an1 * zn2
-                    - 2.0 / tau * nn / kpa * eta * self.an2 * zn1
+                    - 2.0 / tau * nn / k_para_scaled * eta * self.an2 * zn1
                 ),
                 axis=-1,
             )
             yy = -np.sum(
-                tau**2 * self.cn1 * zn2 - 2.0 * nn / kpa * self.cn2 * zn1,
+                tau**2 * self.cn1 * zn2 - 2.0 * nn / k_para_scaled * self.cn2 * zn1,
                 axis=-1,
             )
             yz = np.sum(
                 1.0j
                 * (
                     tau * eta * self.bn1 * zn2
-                    - 2.0 / tau * nn / kpa * eta * self.bn2 * zn1
+                    - 2.0 / tau * nn / k_para_scaled * eta * self.bn2 * zn1
                 ),
                 axis=-1,
             )
             zz = -np.sum(
-                eta**2 * (self.an1 * zn2 - 2.0 / tau**2 * nn / kpa * self.an2 * zn1),
+                eta**2
+                * (self.an1 * zn2 - 2.0 / tau**2 * nn / k_para_scaled * self.an2 * zn1),
                 axis=-1,
             )
 
             xx = xx - 1.0
-            xz = xz + self.k_perp / self.k_parallel
+            xz = xz + self.k_perp / self.k_para
             yy = yy - 1.0
-            zz = zz - (self.k_perp / self.k_parallel) ** 2
+            zz = zz - (self.k_perp / self.k_para) ** 2
             tensor = make_tensor(
                 xx,
                 xy,
@@ -131,18 +132,18 @@ class MagnetizedRingKineticEM(Species):
     """Electromagnetic susceptibility for a magnetized ring distribution.
 
     Perpendicular-velocity integrals are evaluated numerically. The
-    distribution uses ``vr`` as the ring speed and ``vpa``/``vpe`` as parallel
-    and perpendicular thermal spreads. ``wc`` is the signed cyclotron
-    frequency; the Bessel integrals and Landau contour are consistent with
-    this signed convention.
+    distribution uses ``v_ring`` as the ring speed and ``vt_para``/``vt_perp``
+    as parallel and perpendicular thermal spreads. ``wc`` is the signed
+    cyclotron frequency; the Bessel integrals and Landau contour are consistent
+    with this signed convention.
 
     Parameters
     ----------
     wp, wc:
         Plasma frequency and signed cyclotron frequency.
-    vpa, vpe:
+    vt_para, vt_perp:
         Parallel and perpendicular thermal velocities.
-    vr:
+    v_ring:
         Ring speed.
     vd:
         Parallel drift velocity.
@@ -155,14 +156,14 @@ class MagnetizedRingKineticEM(Species):
         Number of Simpson grid points.
     xmin, xmax_factor:
         Integration bounds in the normalized perpendicular-velocity variable:
-        ``xmin`` and ``xmax_factor * vr / (sqrt(2) vpe)``.
+        ``xmin`` and ``xmax_factor * v_ring / (sqrt(2) vt_perp)``.
     """
 
     wp: float
     wc: float
-    vpa: float
-    vpe: float
-    vr: float
+    vt_para: float
+    vt_perp: float
+    v_ring: float
     vd: float = 0.0
     n_max: int = 20
     integration: str = "quad"
@@ -175,9 +176,9 @@ class MagnetizedRingKineticEM(Species):
     def __post_init__(self) -> None:
         require_nonnegative(self.wp, "wp")
         require_nonzero(self.wc, "wc")
-        require_positive(self.vpa, "vpa")
-        require_positive(self.vpe, "vpe")
-        require_positive(self.vr, "vr")
+        require_positive(self.vt_para, "vt_para")
+        require_positive(self.vt_perp, "vt_perp")
+        require_positive(self.v_ring, "v_ring")
         if not math.isfinite(self.vd):
             raise ValueError("vd must be finite")
         require_int(self.n_max, "n_max", minimum=0)
@@ -191,18 +192,18 @@ class MagnetizedRingKineticEM(Species):
     def prepare(
         self, wave: NormalizedWave, normalization: Normalization
     ) -> PreparedTensor:
-        kpa = require_nonzero(wave.k_parallel, "wave.k_parallel")
-        kpe = require_nonzero(wave.k_perp, "wave.k_perp")
+        k_para = require_nonzero(wave.k_para, "wave.k_para")
+        k_perp = require_nonzero(wave.k_perp, "wave.k_perp")
         wp = self.wp / normalization.frequency
         wc = self.wc / normalization.frequency
-        vpa = self.vpa / normalization.velocity
-        vpe = self.vpe / normalization.velocity
-        vr = self.vr / normalization.velocity
+        vt_para = self.vt_para / normalization.velocity
+        vt_perp = self.vt_perp / normalization.velocity
+        v_ring = self.v_ring / normalization.velocity
         vd = self.vd / normalization.velocity
 
         harmonics = np.arange(-self.n_max, self.n_max + 1, dtype=np.float64)
-        b = vr / (SQRT_2 * vpe)
-        a = SQRT_2 * kpe * vpe / abs(wc)
+        b = v_ring / (SQRT_2 * vt_perp)
+        a = SQRT_2 * k_perp * vt_perp / abs(wc)
         f0 = 2.0 / (np.exp(-(b**2)) + SQRT_PI * b * special.erfc(-b))
         xmin = self.xmin
         xmax = self.xmax_factor * b
@@ -226,11 +227,11 @@ class MagnetizedRingKineticEM(Species):
         return _PreparedMagnetizedRingKineticEM(
             wp2=wp**2,
             wc=wc,
-            vpa=vpa,
-            vpe=vpe,
+            vt_para=vt_para,
+            vt_perp=vt_perp,
             vd=vd,
-            k_parallel=kpa,
-            k_perp=kpe,
+            k_para=k_para,
+            k_perp=k_perp,
             harmonics=harmonics,
             an1=f0 * an1,
             an2=f0 * an2,

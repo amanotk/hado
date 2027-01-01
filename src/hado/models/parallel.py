@@ -15,7 +15,7 @@ from ._util import require_nonnegative, require_nonzero, require_positive
 
 
 def _parallel_k(wave: NormalizedWave) -> float:
-    k = require_nonzero(wave.k_parallel, "wave.k_parallel")
+    k = require_nonzero(wave.k_para, "wave.k_para")
     scale = max(abs(k), abs(wave.k_perp), 1.0e-300)
     if abs(wave.k_perp) > 1.0e-12 * scale:
         raise ValueError(

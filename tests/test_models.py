@@ -14,9 +14,9 @@ def prepare(species, k, theta_deg, normalization=NORM):
 
 def test_cold_kinetic_limit_with_drift_and_oblique_k():
     wp, wc, vd = 1.0, 0.6, 0.3
-    k_parallel, k_perp = 0.8, 0.4
-    k = np.hypot(k_parallel, k_perp)
-    theta = np.degrees(np.arctan2(k_perp, k_parallel))
+    k_para, k_perp = 0.8, 0.4
+    k = np.hypot(k_para, k_perp)
+    theta = np.degrees(np.arctan2(k_perp, k_para))
     z = 1.1 + 0.12j
     cold = prepare(hado.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k, theta)(z)
     kinetic = prepare(
@@ -44,8 +44,8 @@ def test_anisotropic_oblique_drift_cold_limit(theta_deg):
             wp=wp,
             wc=wc,
             vd=vd,
-            vpa=eps,
-            vpe=eps * np.sqrt(anisotropy),
+            vt_para=eps,
+            vt_perp=eps * np.sqrt(anisotropy),
             n_max=10,
         )
         kinetic = anisotropic.prepare(wave.normalized(NORM), NORM)(z)
@@ -60,7 +60,7 @@ def test_anisotropic_reduces_to_isotropic_model():
     wp, wc, vt, vd = 1.0, -0.7, 0.35, 0.15
     isotropic = hado.MagnetizedKineticEM(wp=wp, wc=wc, vt=vt, vd=vd, n_max=10)
     anisotropic = hado.MagnetizedAnisotropicKineticEM(
-        wp=wp, wc=wc, vpa=vt, vpe=vt, vd=vd, n_max=10
+        wp=wp, wc=wc, vt_para=vt, vt_perp=vt, vd=vd, n_max=10
     )
     z = 1.2 + 0.1j
     for k, theta in [(0.8, 0.0), (np.hypot(0.8, 0.4), 26.565051177)]:
@@ -98,7 +98,7 @@ def test_isotropic_oblique_tensor_reference():
 
 def test_anisotropic_oblique_tensor_reference():
     species = hado.MagnetizedAnisotropicKineticEM(
-        wp=1.0, wc=-0.8, vpa=0.3, vpe=0.5, vd=0.1, n_max=8
+        wp=1.0, wc=-0.8, vt_para=0.3, vt_perp=0.5, vd=0.1, n_max=8
     )
     value = prepare(species, np.hypot(0.7, 0.4), np.degrees(np.arctan2(0.4, 0.7)))(
         1.2 + 0.1j
@@ -139,9 +139,9 @@ def test_ring_global_cyclotron_sign_invariance():
         ring = hado.MagnetizedRingKineticEM(
             wp=np.sqrt(0.1),
             wc=wc,
-            vpa=1.0,
-            vpe=1.0,
-            vr=5.0,
+            vt_para=1.0,
+            vt_perp=1.0,
+            v_ring=5.0,
             vd=10.0,
             n_max=12,
             integration="quad",
@@ -152,7 +152,9 @@ def test_ring_global_cyclotron_sign_invariance():
 
 
 def test_ring_tensor_reference_and_quadrature_convergence():
-    kwargs = dict(wp=1.0, wc=-0.7, vpa=0.3, vpe=0.25, vr=0.4, vd=0.1, n_max=6)
+    kwargs = dict(
+        wp=1.0, wc=-0.7, vt_para=0.3, vt_perp=0.25, v_ring=0.4, vd=0.1, n_max=6
+    )
     k = np.hypot(0.6, 0.25)
     theta = np.degrees(np.arctan2(0.25, 0.6))
     z = 1.1 + 0.05j
@@ -192,7 +194,7 @@ def test_tensor_symmetries_and_array_frequency_shape():
         hado.MagnetizedColdEM(wp=1.0, wc=-0.7, vd=0.2),
         hado.MagnetizedKineticEM(wp=1.0, wc=-0.7, vt=0.2, vd=0.1, n_max=5),
         hado.MagnetizedAnisotropicKineticEM(
-            wp=1.0, wc=-0.7, vpa=0.2, vpe=0.3, vd=0.1, n_max=5
+            wp=1.0, wc=-0.7, vt_para=0.2, vt_perp=0.3, vd=0.1, n_max=5
         ),
     ]
     z = np.array([1.0 + 0.1j, 1.2 + 0.05j, 0.8 - 0.02j])
@@ -258,11 +260,13 @@ def test_invalid_parameter_and_propagation_modes():
         prepare(hado.ParallelColdEM(wp=1.0, wc=-1.0), 0.5, 30.0)
     with pytest.raises(ValueError):
         prepare(
-            hado.MagnetizedAnisotropicKineticEM(wp=1.0, wc=-1.0, vpa=0.2, vpe=0.3),
+            hado.MagnetizedAnisotropicKineticEM(
+                wp=1.0, wc=-1.0, vt_para=0.2, vt_perp=0.3
+            ),
             0.5,
             90.0,
         )
     with pytest.raises(ValueError):
         hado.MagnetizedRingKineticEM(
-            wp=1.0, wc=-1.0, vpa=0.2, vpe=0.3, vr=0.4, integration="bad"
+            wp=1.0, wc=-1.0, vt_para=0.2, vt_perp=0.3, v_ring=0.4, integration="bad"
         )

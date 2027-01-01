@@ -21,7 +21,7 @@ def plasma_z(z, k_sign: float = 1.0):
     """Plasma dispersion function :math:`Z(\\zeta)`.
 
     The analytic continuation is selected by ``k_sign``, the sign of the
-    relevant wavenumber (usually ``k_parallel``). For positive ``k_sign``
+    relevant wavenumber (usually ``k_para``). For positive ``k_sign``
     and real ``z`` this returns the standard Landau contour value with the
     usual positive imaginary part; changing the sign of ``k_sign`` selects
     the opposite side of the real axis.

@@ -33,7 +33,7 @@ from ._util import (
 
 @dataclass(frozen=True)
 class _PreparedMagnetizedColdEM(PreparedTensor):
-    k_parallel: float
+    k_para: float
     k_perp: float
     wp2: float
     wc: float
@@ -42,15 +42,15 @@ class _PreparedMagnetizedColdEM(PreparedTensor):
     def evaluate(self, omega) -> np.ndarray:
         z = as_complex_array(omega)
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            wd = z - self.k_parallel * self.vd
+            wd = z - self.k_para * self.vd
             denominator = self.wc**2 - wd**2
             q = self.wp2 / denominator
-            vperp_drift = self.k_perp * self.vd
+            k_perp_vd = self.k_perp * self.vd
             xx = (wd**2) * q
             xy = 1j * wd * self.wc * q
-            xz = wd * vperp_drift * q
-            yz = -1j * self.wc * vperp_drift * q
-            zz = -(self.wp2 * z**2) / (wd**2) + q * (vperp_drift**2)
+            xz = wd * k_perp_vd * q
+            yz = -1j * self.wc * k_perp_vd * q
+            zz = -(self.wp2 * z**2) / (wd**2) + q * (k_perp_vd**2)
             return make_tensor(
                 xx,
                 xy,
@@ -98,7 +98,7 @@ class MagnetizedColdEM(Species):
         wc = self.wc / normalization.frequency
         vd = self.vd / normalization.velocity
         return _PreparedMagnetizedColdEM(
-            k_parallel=wave.k_parallel,
+            k_para=wave.k_para,
             k_perp=wave.k_perp,
             wp2=wp**2,
             wc=wc,
@@ -109,14 +109,14 @@ class MagnetizedColdEM(Species):
 @dataclass(frozen=True)
 class _PreparedMagnetizedKineticEM(PreparedTensor):
     mode: str
-    k_parallel: float
+    k_para: float
     k_perp: float
     wp2: float
     wc: float
     vt: float
     vd: float
     rho: float
-    sqr: float
+    sqrt_rho: float
     p: float
     sign_k: float
     sign_wc: float
@@ -138,7 +138,7 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
         return tensor * self.wp2
 
     def _parallel(self, z: np.ndarray) -> np.ndarray:
-        w = z - self.k_parallel * self.vd
+        w = z - self.k_para * self.vd
         xi0 = w * self.p
         xip = (w - self.wc) * self.p
         xim = (w + self.wc) * self.p
@@ -176,9 +176,9 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
 
         xx = -s_n2_e1_xi / self.rho
         xy = 1.0j * s_n_e3_xi
-        xz = -s_n_e1_xi * v0 / self.sqr
+        xz = -s_n_e1_xi * v0 / self.sqrt_rho
         yy = -s_e3_xi * 2.0 * self.rho + xx
-        yz = -s_e3_xi * v0 * 1.0j * self.sqr
+        yz = -s_e3_xi * v0 * 1.0j * self.sqrt_rho
         zz = s_e1_xi * (v0**2 - 1.0) + v0**2
         return make_tensor(
             xx,
@@ -198,7 +198,7 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
         e3 = self.e3
         v0 = self.v0
         p = self.p
-        w = z - self.k_parallel * self.vd
+        w = z - self.k_para * self.vd
         w_expanded = w[..., np.newaxis]
         xi0 = w / p
         xin = (w_expanded - harmonics * self.wc) / p
@@ -218,9 +218,9 @@ class _PreparedMagnetizedKineticEM(PreparedTensor):
 
         xx = s_n2_e1_zn1 * xi0 / self.rho
         xy = -s_n_e3_zn1 * xi0 * 1.0j
-        xz = s_n_e1_zn3 * xi0 / self.sqr * self.sign_wc
+        xz = s_n_e1_zn3 * xi0 / self.sqrt_rho * self.sign_wc
         yy = s_e3_zn1 * xi0 * 2.0 * self.rho + xx
-        yz = s_e3_zn3 * xi0 * 1.0j * self.sqr * self.sign_wc
+        yz = s_e3_zn3 * xi0 * 1.0j * self.sqrt_rho * self.sign_wc
         zz = s_e1_zz * xi0 + v0**2
         return make_tensor(
             xx,
@@ -279,7 +279,7 @@ class MagnetizedKineticEM(Species):
     ) -> PreparedTensor:
         mode = resolve_propagation_mode(
             self.mode,
-            wave.k_parallel,
+            wave.k_para,
             wave.k_perp,
             allowed=("parallel", "perpendicular", "oblique"),
         )
@@ -287,7 +287,7 @@ class MagnetizedKineticEM(Species):
         wc = self.wc / normalization.frequency
         vt = self.vt / normalization.velocity
         vd = self.vd / normalization.velocity
-        sign_k = 1.0 if wave.k_parallel > 0.0 else -1.0
+        sign_k = 1.0 if wave.k_para > 0.0 else -1.0
         sign_wc = 1.0 if wc > 0.0 else -1.0
 
         if mode == "parallel":
@@ -295,15 +295,15 @@ class MagnetizedKineticEM(Species):
             empty = np.zeros(3, dtype=np.float64)
             return _PreparedMagnetizedKineticEM(
                 mode=mode,
-                k_parallel=wave.k_parallel,
+                k_para=wave.k_para,
                 k_perp=wave.k_perp,
                 wp2=wp**2,
                 wc=wc,
                 vt=vt,
                 vd=vd,
                 rho=0.0,
-                sqr=0.0,
-                p=1.0 / (SQRT_2 * wave.k_parallel * vt),
+                sqrt_rho=0.0,
+                p=1.0 / (SQRT_2 * wave.k_para * vt),
                 sign_k=sign_k,
                 sign_wc=sign_wc,
                 v0=vd / vt,
@@ -322,17 +322,17 @@ class MagnetizedKineticEM(Species):
         e1 = np.asarray(scaled_iv(harmonics, rho), dtype=np.float64)
         e2 = np.asarray(scaled_ivp(harmonics, rho), dtype=np.float64)
         e3 = e1 - e2
-        p = SQRT_2 * wave.k_parallel * vt if mode == "oblique" else 0.0
+        p = SQRT_2 * wave.k_para * vt if mode == "oblique" else 0.0
         return _PreparedMagnetizedKineticEM(
             mode=mode,
-            k_parallel=wave.k_parallel,
+            k_para=wave.k_para,
             k_perp=wave.k_perp,
             wp2=wp**2,
             wc=wc,
             vt=vt,
             vd=vd,
             rho=rho,
-            sqr=math.sqrt(rho),
+            sqrt_rho=math.sqrt(rho),
             p=p,
             sign_k=sign_k,
             sign_wc=sign_wc,
@@ -347,18 +347,18 @@ class MagnetizedKineticEM(Species):
 @dataclass(frozen=True)
 class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
     mode: str
-    k_parallel: float
+    k_para: float
     k_perp: float
     wp2: float
     wc: float
-    vpa: float
-    vpe: float
+    vt_para: float
+    vt_perp: float
     vd: float
     tau: float
     v0: float
     v1: float
     rho: float
-    sqr: float
+    sqrt_rho: float
     p: float
     sign_k: float
     sign_wc: float
@@ -378,7 +378,7 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
 
     def _parallel(self, z: np.ndarray) -> np.ndarray:
         harmonics = np.array([-1.0, 0.0, 1.0])
-        w = z - self.k_parallel * self.vd
+        w = z - self.k_para * self.vd
         q = harmonics * self.wc
         r = w[..., np.newaxis] - q
         xn = r / self.p
@@ -394,7 +394,7 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
         q_zero = qn[..., 1]
         xx = 0.5 * (p_plus + p_minus)
         xy = 0.5j * (p_plus - p_minus)
-        zz = (z * q_zero + self.v1 * z) / (self.k_parallel * self.vpe)
+        zz = (z * q_zero + self.v1 * z) / (self.k_para * self.vt_perp)
         return make_tensor(
             xx,
             xy,
@@ -411,7 +411,7 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
         harmonics = self.harmonics
         e1 = self.e1
         e3 = self.e3
-        w = z - self.k_parallel * self.vd
+        w = z - self.k_para * self.vd
         w_expanded = w[..., np.newaxis]
         q = harmonics * self.wc
         r = w_expanded - q
@@ -426,10 +426,10 @@ class _PreparedMagnetizedAnisotropicKineticEM(PreparedTensor):
 
         xx = np.sum((harmonics**2 * e1) * pn, axis=-1) / self.rho
         xy = -np.sum(harmonics * e3 * pn, axis=-1) * 1.0j
-        xz = np.sum(harmonics * e1 * qn, axis=-1) / self.sqr * self.sign_wc
+        xz = np.sum(harmonics * e1 * qn, axis=-1) / self.sqrt_rho * self.sign_wc
         yy = np.sum(e3 * pn, axis=-1) * 2.0 * self.rho + xx
-        yz = np.sum(e3 * qn, axis=-1) * 1.0j * self.sqr * self.sign_wc
-        zz = (np.sum(e1 * s * qn, axis=-1) + self.v1 * z) / (self.k_parallel * self.vpe)
+        yz = np.sum(e3 * qn, axis=-1) * 1.0j * self.sqrt_rho * self.sign_wc
+        zz = (np.sum(e1 * s * qn, axis=-1) + self.v1 * z) / (self.k_para * self.vt_perp)
         return make_tensor(
             xx,
             xy,
@@ -451,9 +451,9 @@ class MagnetizedAnisotropicKineticEM(Species):
     ----------
     wp, wc, vd:
         Plasma frequency, signed cyclotron frequency, and parallel drift.
-    vpa, vpe:
+    vt_para, vt_perp:
         Parallel and perpendicular thermal velocities. The anisotropy ratio is
-        ``(vpe / vpa)**2``.
+        ``(vt_perp / vt_para)**2``.
     n_max:
         Maximum absolute cyclotron harmonic number used for oblique propagation.
     mode:
@@ -463,8 +463,8 @@ class MagnetizedAnisotropicKineticEM(Species):
 
     wp: float
     wc: float
-    vpa: float
-    vpe: float
+    vt_para: float
+    vt_perp: float
     vd: float = 0.0
     n_max: int = 20
     mode: str = "auto"
@@ -474,8 +474,8 @@ class MagnetizedAnisotropicKineticEM(Species):
     def __post_init__(self) -> None:
         require_nonnegative(self.wp, "wp")
         require_nonzero(self.wc, "wc")
-        require_positive(self.vpa, "vpa")
-        require_positive(self.vpe, "vpe")
+        require_positive(self.vt_para, "vt_para")
+        require_positive(self.vt_perp, "vt_perp")
         if not math.isfinite(self.vd):
             raise ValueError("vd must be finite")
         require_int(self.n_max, "n_max", minimum=0)
@@ -487,17 +487,17 @@ class MagnetizedAnisotropicKineticEM(Species):
     ) -> PreparedTensor:
         mode = resolve_propagation_mode(
             self.mode,
-            wave.k_parallel,
+            wave.k_para,
             wave.k_perp,
             allowed=("parallel", "oblique"),
         )
         wp = self.wp / normalization.frequency
         wc = self.wc / normalization.frequency
-        vpa = self.vpa / normalization.velocity
-        vpe = self.vpe / normalization.velocity
+        vt_para = self.vt_para / normalization.velocity
+        vt_perp = self.vt_perp / normalization.velocity
         vd = self.vd / normalization.velocity
-        tau = (vpe / vpa) ** 2
-        sign_k = 1.0 if wave.k_parallel > 0.0 else -1.0
+        tau = (vt_perp / vt_para) ** 2
+        sign_k = 1.0 if wave.k_para > 0.0 else -1.0
         sign_wc = 1.0 if wc > 0.0 else -1.0
 
         if mode == "parallel":
@@ -505,19 +505,19 @@ class MagnetizedAnisotropicKineticEM(Species):
             empty = np.zeros(3, dtype=np.float64)
             return _PreparedMagnetizedAnisotropicKineticEM(
                 mode=mode,
-                k_parallel=wave.k_parallel,
+                k_para=wave.k_para,
                 k_perp=wave.k_perp,
                 wp2=wp**2,
                 wc=wc,
-                vpa=vpa,
-                vpe=vpe,
+                vt_para=vt_para,
+                vt_perp=vt_perp,
                 vd=vd,
                 tau=tau,
-                v0=vd / vpa,
-                v1=vd / vpe,
+                v0=vd / vt_para,
+                v1=vd / vt_perp,
                 rho=0.0,
-                sqr=0.0,
-                p=SQRT_2 * wave.k_parallel * vpa,
+                sqrt_rho=0.0,
+                p=SQRT_2 * wave.k_para * vt_para,
                 sign_k=sign_k,
                 sign_wc=sign_wc,
                 harmonics=n_placeholder,
@@ -526,10 +526,10 @@ class MagnetizedAnisotropicKineticEM(Species):
                 e3=empty,
             )
 
-        rho = (wave.k_perp * vpe / wc) ** 2
+        rho = (wave.k_perp * vt_perp / wc) ** 2
         if not math.isfinite(rho) or rho <= 0.0:
             raise ValueError(
-                "failed to compute a positive finite rho = (k_perp vpe / wc)^2"
+                "failed to compute a positive finite rho = (k_perp vt_perp / wc)^2"
             )
         harmonics = np.arange(-self.n_max, self.n_max + 1, dtype=np.float64)
         e1 = np.asarray(scaled_iv(harmonics, rho), dtype=np.float64)
@@ -537,19 +537,19 @@ class MagnetizedAnisotropicKineticEM(Species):
         e3 = e1 - e2
         return _PreparedMagnetizedAnisotropicKineticEM(
             mode=mode,
-            k_parallel=wave.k_parallel,
+            k_para=wave.k_para,
             k_perp=wave.k_perp,
             wp2=wp**2,
             wc=wc,
-            vpa=vpa,
-            vpe=vpe,
+            vt_para=vt_para,
+            vt_perp=vt_perp,
             vd=vd,
             tau=tau,
-            v0=vd / vpa,
-            v1=vd / vpe,
+            v0=vd / vt_para,
+            v1=vd / vt_perp,
             rho=rho,
-            sqr=math.sqrt(rho),
-            p=SQRT_2 * wave.k_parallel * vpa,
+            sqrt_rho=math.sqrt(rho),
+            p=SQRT_2 * wave.k_para * vt_para,
             sign_k=sign_k,
             sign_wc=sign_wc,
             harmonics=harmonics,

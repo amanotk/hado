@@ -43,7 +43,7 @@ def require_int(value: int, name: str, minimum: int = 0) -> int:
 
 def resolve_propagation_mode(
     mode: str,
-    k_parallel: float,
+    k_para: float,
     k_perp: float,
     *,
     allowed: Iterable[str],
@@ -57,12 +57,12 @@ def resolve_propagation_mode(
             f"unsupported propagation mode {mode!r}; choose from {choices}"
         )
 
-    scale = max(abs(k_parallel), abs(k_perp))
+    scale = max(abs(k_para), abs(k_perp))
     if scale == 0.0:
         raise ValueError("wave vector must be nonzero")
     tolerance = 1.0e-12 * scale
     is_parallel = abs(k_perp) <= tolerance
-    is_perpendicular = abs(k_parallel) <= tolerance
+    is_perpendicular = abs(k_para) <= tolerance
 
     if mode == "auto":
         if is_parallel and not is_perpendicular:
@@ -84,7 +84,7 @@ def resolve_propagation_mode(
     if resolved == "parallel" and not is_parallel:
         raise ValueError("parallel propagation requires k_perp == 0")
     if resolved == "perpendicular" and not is_perpendicular:
-        raise ValueError("perpendicular propagation requires k_parallel == 0")
+        raise ValueError("perpendicular propagation requires k_para == 0")
     if resolved == "oblique":
         if is_parallel:
             raise ValueError(
@@ -93,7 +93,7 @@ def resolve_propagation_mode(
             )
         if is_perpendicular:
             raise ValueError(
-                "oblique propagation requires k_parallel != 0; "
+                "oblique propagation requires k_para != 0; "
                 "use mode='perpendicular' at theta=90 degrees"
             )
     return resolved

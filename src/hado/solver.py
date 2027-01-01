@@ -85,12 +85,12 @@ class _PreparedElectromagnetic(PreparedEquation):
     def __init__(
         self,
         prepared_species: tuple[PreparedSusceptibility, ...],
-        k_parallel: float,
+        k_para: float,
         k_perp: float,
         c_normalized: float,
     ) -> None:
         self.prepared_species = prepared_species
-        self.k_parallel = k_parallel
+        self.k_para = k_para
         self.k_perp = k_perp
         self.c_normalized = c_normalized
 
@@ -104,7 +104,7 @@ class _PreparedElectromagnetic(PreparedEquation):
         tensor = total + z2[..., np.newaxis, np.newaxis] * np.eye(3)
 
         kx = self.k_perp
-        kz = self.k_parallel
+        kz = self.k_para
         c2 = self.c_normalized**2
         q2 = kx * kx + kz * kz
         tensor = tensor.copy()
@@ -125,11 +125,11 @@ class _PreparedParallel(PreparedEquation):
     def __init__(
         self,
         prepared_species: tuple[PreparedSusceptibility, ...],
-        k_parallel: float,
+        k_para: float,
         c_normalized: float,
     ) -> None:
         self.prepared_species = prepared_species
-        self.k_parallel = k_parallel
+        self.k_para = k_para
         self.c_normalized = c_normalized
 
     def residual(self, omega) -> np.ndarray:
@@ -140,7 +140,7 @@ class _PreparedParallel(PreparedEquation):
         for value in values[1:]:
             total = total + value
         c2 = self.c_normalized**2
-        value = z2 - (self.k_parallel * self.c_normalized) ** 2 + total
+        value = z2 - (self.k_para * self.c_normalized) ** 2 + total
         return value / c2
 
 
@@ -468,7 +468,7 @@ class ElectromagneticSolver(DispersionSolver):
         )
         return _PreparedElectromagnetic(
             prepared_species=prepared,
-            k_parallel=normalized_wave.k_parallel,
+            k_para=normalized_wave.k_para,
             k_perp=normalized_wave.k_perp,
             c_normalized=self.c_normalized,
         )
@@ -486,10 +486,10 @@ class ParallelElectromagneticSolver(DispersionSolver):
 
     def prepare(self, wave: Wave) -> PreparedEquation:
         normalized_wave = self._normalized_wave(wave)
-        if normalized_wave.k_parallel == 0.0:
-            raise ValueError("parallel propagation requires nonzero k_parallel")
+        if normalized_wave.k_para == 0.0:
+            raise ValueError("parallel propagation requires nonzero k_para")
         scale = max(
-            abs(normalized_wave.k_parallel),
+            abs(normalized_wave.k_para),
             abs(normalized_wave.k_perp),
             1.0e-300,
         )
@@ -504,6 +504,6 @@ class ParallelElectromagneticSolver(DispersionSolver):
         )
         return _PreparedParallel(
             prepared_species=prepared,
-            k_parallel=normalized_wave.k_parallel,
+            k_para=normalized_wave.k_para,
             c_normalized=self.c_normalized,
         )

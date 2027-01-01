@@ -45,8 +45,8 @@ Notes:
 - Root frequencies are in the solver's normalized frequency unit. Multiply by
   `normalization.frequency` to recover physical frequency.
 - `root.converged` and `root.residual` should always be checked/displayed.
-- Branch tracing returns `Branch.values`, `wre`, `wim`, `residual`, and
-  `converged`.
+- Branch tracing returns `Branch.values`, `omega_real`, `omega_imag`,
+  `residual`, and `converged`.
 - `RootOptions(method="muller" | "secant" | "newton")` selects the root finder.
 - `MagnetizedKineticEM` requires nonzero signed `wc`; electrons normally use
   negative `wc`. `MagnetizedRingKineticEM` also follows the signed-`wc`

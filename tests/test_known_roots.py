@@ -108,8 +108,8 @@ def test_bimaxwellian_oblique_drift_full_solver_cold_limit():
         wp=1.0,
         wc=-0.6,
         vd=0.25,
-        vpa=1.0e-4,
-        vpe=1.0e-4 * np.sqrt(3.0),
+        vt_para=1.0e-4,
+        vt_perp=1.0e-4 * np.sqrt(3.0),
         n_max=10,
     )
     kinetic_solver = hado.ElectromagneticSolver(

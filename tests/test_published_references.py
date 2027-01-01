@@ -143,15 +143,15 @@ def test_gary_madland_1985_whistler_anisotropy_published_points():
         electron = hado.MagnetizedAnisotropicKineticEM(
             wp=wpe,
             wc=wce,
-            vpa=vte,
-            vpe=vte * np.sqrt(tau),
+            vt_para=vte,
+            vt_perp=vte * np.sqrt(tau),
             n_max=20,
         )
         ion = hado.MagnetizedAnisotropicKineticEM(
             wp=wpi,
             wc=wci,
-            vpa=vti,
-            vpe=vti,
+            vt_para=vti,
+            vt_perp=vti,
             n_max=20,
         )
         solver = hado.ElectromagneticSolver(

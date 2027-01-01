@@ -95,10 +95,10 @@ def _(hado, np):
             c = 1.0
             anisotropy = 4.67
             s = 4.0
-            beta_parallel = 0.01
+            beta_para = 0.01
             wpe = 1.0
             wce = -wpe / s
-            vea = np.sqrt(beta_parallel / 2.0) / s * c
+            vea = np.sqrt(beta_para / 2.0) / s * c
             vee = vea * np.sqrt(anisotropy)
             wpi = wpe / np.sqrt(mass_ratio)
             wci = -wce / mass_ratio
@@ -107,10 +107,10 @@ def _(hado, np):
             solver = hado.ElectromagneticSolver(
                 [
                     hado.MagnetizedAnisotropicKineticEM(
-                        wp=wpe, wc=wce, vpa=vea, vpe=vee, n_max=20
+                        wp=wpe, wc=wce, vt_para=vea, vt_perp=vee, n_max=20
                     ),
                     hado.MagnetizedAnisotropicKineticEM(
-                        wp=wpi, wc=wci, vpa=via, vpe=vie, n_max=20
+                        wp=wpi, wc=wci, vt_para=via, vt_perp=vie, n_max=20
                     ),
                 ],
                 c=c,
@@ -269,13 +269,13 @@ def _(
             branch = case["solver"].trace(seed, parameter, values)
 
             fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-            axes[0].plot(branch.values, branch.wre, color="tab:blue", lw=1.8)
+            axes[0].plot(branch.values, branch.omega_real, color="tab:blue", lw=1.8)
             axes[0].set_xlabel(parameter)
             axes[0].set_ylabel(r"Re($\omega$)")
             axes[0].set_title("Real frequency")
             axes[0].grid(alpha=0.25)
 
-            axes[1].plot(branch.values, branch.wim, color="tab:red", lw=1.8)
+            axes[1].plot(branch.values, branch.omega_imag, color="tab:red", lw=1.8)
             axes[1].axhline(0.0, color="black", lw=0.8)
             axes[1].set_xlabel(parameter)
             axes[1].set_ylabel(r"Im($\omega$)")

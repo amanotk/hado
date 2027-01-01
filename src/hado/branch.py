@@ -38,19 +38,19 @@ class Branch:
         return len(self.values)
 
     @property
-    def wre(self) -> np.ndarray:
+    def omega_real(self) -> np.ndarray:
         return self.omega.real
 
     @property
-    def wim(self) -> np.ndarray:
+    def omega_imag(self) -> np.ndarray:
         return self.omega.imag
 
     def to_dict(self) -> dict[str, np.ndarray]:
         return {
             "values": self.values.copy(),
             "omega": self.omega.copy(),
-            "wre": self.wre.copy(),
-            "wim": self.wim.copy(),
+            "omega_real": self.omega_real.copy(),
+            "omega_imag": self.omega_imag.copy(),
             "residual": self.residual.copy(),
             "iterations": self.iterations.copy(),
             "converged": self.converged.copy(),

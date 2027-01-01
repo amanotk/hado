@@ -57,7 +57,7 @@ class UnmagnetizedKineticES(Species):
     def prepare(
         self, wave: NormalizedWave, normalization: Normalization
     ) -> PreparedScalar:
-        k = require_nonzero(wave.k_scalar, "wave.k")
+        k = require_nonzero(wave.k, "wave.k")
         wp = self.wp / normalization.frequency
         vt = self.vt / normalization.velocity
         vd = self.vd / normalization.velocity
@@ -146,14 +146,14 @@ class UnmagnetizedKineticEM(Species):
     def prepare(
         self, wave: NormalizedWave, normalization: Normalization
     ) -> PreparedTensor:
-        k = require_nonzero(wave.k_scalar, "wave.k")
-        k_abs = wave.k_magnitude
+        k = require_nonzero(wave.k, "wave.k")
+        k_mag = wave.k_mag
         wp = self.wp / normalization.frequency
         vt = self.vt / normalization.velocity
         vd = self.vd / normalization.velocity
         p = 1.0 / (k * vt * SQRT_2)
-        ct = wave.k_parallel / k_abs
-        st = wave.k_perp / k_abs
+        ct = wave.k_para / k_mag
+        st = wave.k_perp / k_mag
         return _PreparedUnmagnetizedKineticEM(
             k=k,
             vd=vd,

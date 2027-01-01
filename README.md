@@ -57,7 +57,7 @@ print(root.omega)  # ~1.10573 - 0.00216j (Landau-damped Langmuir wave)
 
 seed = hado.Seed(root.omega, wave, root.residual, root.iterations)
 branch = solver.trace(seed, "k", np.linspace(0.3, 0.8, 26))
-print(branch.wre, branch.wim, branch.residual)
+print(branch.omega_real, branch.omega_imag, branch.residual)
 ```
 
 For a cold magnetized plasma:
@@ -83,6 +83,23 @@ solver's normalized frequency unit. With the default `Normalization()`
 (frequency = 1, velocity = 1), they are already in the same dimensionless units
 as the input parameters. With a physical normalization, multiply returned
 frequencies by `normalization.frequency` to recover physical frequency.
+
+## Notation
+
+- Frequency and velocity shorthand follows common plasma notation: `wp` is the
+  plasma frequency, `wc` is the signed cyclotron frequency, `vt` is an
+  isotropic thermal velocity, and `vd` is a drift velocity.
+- Wave-vector components use `k_para` and `k_perp` relative to the background
+  magnetic field. `NormalizedWave.k` is the signed scalar wavenumber, and
+  `NormalizedWave.k_mag` is its non-negative magnitude.
+- Anisotropic and ring models use `vt_para` and `vt_perp` for parallel and
+  perpendicular thermal velocities. Isotropic models use a single `vt`.
+- The ring model uses `v_ring` for the ring speed.
+- Physics-symbol names use `para`/`perp`; mode values (`"parallel"`,
+  `"perpendicular"`, `"oblique"`), class names, descriptive helper names, and
+  prose use full words.
+- `Branch.omega` stores the complex frequency, with `omega_real` and
+  `omega_imag` exposed as array properties.
 
 ## Code structure
 

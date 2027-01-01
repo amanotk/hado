@@ -22,7 +22,7 @@ class Wave:
     theta_deg:
         Angle between the wave vector and the background magnetic field in
         degrees. The wave vector is placed in the x-z plane:
-        ``k = (k_perp, 0, k_parallel)``.
+        ``k = (k_perp, 0, k_para)``.
     """
 
     k: float
@@ -40,9 +40,9 @@ class Wave:
         q = self.k * normalization.length
         theta = math.radians(self.theta_deg)
         return NormalizedWave(
-            k_parallel=q * math.cos(theta),
+            k_para=q * math.cos(theta),
             k_perp=q * math.sin(theta),
-            k_scalar=q,
+            k=q,
         )
 
 
@@ -52,34 +52,34 @@ class NormalizedWave:
 
     Attributes
     ----------
-    k_parallel:
+    k_para:
         Wave-vector component parallel to the background magnetic field.
     k_perp:
         Wave-vector component perpendicular to the background magnetic field.
-    k_scalar:
+    k:
         Signed wavenumber magnitude before projection, expected to satisfy
-        ``k_scalar**2 == k_parallel**2 + k_perp**2``.
+        ``k**2 == k_para**2 + k_perp**2``.
     """
 
-    k_parallel: float
+    k_para: float
     k_perp: float
-    k_scalar: float
+    k: float
 
     @property
-    def k_magnitude(self) -> float:
+    def k_mag(self) -> float:
         """Non-negative magnitude of the wave vector."""
 
-        return math.hypot(self.k_parallel, self.k_perp)
+        return math.hypot(self.k_para, self.k_perp)
 
     @property
     def k_hat(self) -> np.ndarray:
         """Unit wave vector in the x-z plane, with y = 0."""
 
-        magnitude = self.k_magnitude
-        if magnitude == 0.0:
+        k_mag = self.k_mag
+        if k_mag == 0.0:
             raise ValueError("wave vector is zero")
         return np.array(
-            [self.k_perp / magnitude, 0.0, self.k_parallel / magnitude],
+            [self.k_perp / k_mag, 0.0, self.k_para / k_mag],
             dtype=np.float64,
         )
 
@@ -87,4 +87,4 @@ class NormalizedWave:
     def k_vector(self) -> np.ndarray:
         """Dimensionless wave vector in the x-z plane."""
 
-        return np.array([self.k_perp, 0.0, self.k_parallel], dtype=np.float64)
+        return np.array([self.k_perp, 0.0, self.k_para], dtype=np.float64)

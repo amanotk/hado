@@ -9,10 +9,10 @@ import hado
 NORM = hado.Normalization()
 
 
-def prepare(species, k_parallel, k_perp):
+def prepare(species, k_para, k_perp):
     wave = hado.Wave(
-        k=np.hypot(k_parallel, k_perp),
-        theta_deg=np.degrees(np.arctan2(k_perp, k_parallel)),
+        k=np.hypot(k_para, k_perp),
+        theta_deg=np.degrees(np.arctan2(k_perp, k_para)),
     )
     return species.prepare(wave.normalized(NORM), NORM)
 
@@ -110,8 +110,8 @@ def test_anisotropic_oblique_drift_firehose_side_reference():
     species = hado.MagnetizedAnisotropicKineticEM(
         wp=1.0,
         wc=-0.9,
-        vpa=0.4,
-        vpe=0.25,
+        vt_para=0.4,
+        vt_perp=0.25,
         vd=0.15,
         n_max=10,
     )
@@ -149,16 +149,16 @@ def test_anisotropic_oblique_drift_matches_legacy_fortran_reference():
     electron = hado.MagnetizedAnisotropicKineticEM(
         wp=1.0,
         wc=-1.0,
-        vpa=0.1,
-        vpe=0.06,
+        vt_para=0.1,
+        vt_perp=0.06,
         vd=-0.3,
         n_max=20,
     )
     ion = hado.MagnetizedAnisotropicKineticEM(
         wp=1.0 / np.sqrt(mass_ratio),
         wc=1.0 / mass_ratio,
-        vpa=0.3,
-        vpe=0.4,
+        vt_para=0.3,
+        vt_perp=0.4,
         vd=0.2,
         n_max=20,
     )
@@ -193,9 +193,9 @@ def test_ring_bessel_harmonic_sum_convergence():
     species_kwargs = dict(
         wp=np.sqrt(0.1),
         wc=-1.0,
-        vpa=1.0,
-        vpe=1.0,
-        vr=2.0,
+        vt_para=1.0,
+        vt_perp=1.0,
+        v_ring=2.0,
         vd=1.0,
         integration="quad",
     )
@@ -219,21 +219,21 @@ def test_ring_bessel_harmonic_sum_convergence():
 
 def test_cold_magnetized_tensor_elements_match_closed_form():
     wp, wc, vd = 1.0, -0.6, 0.25
-    k_parallel, k_perp = 0.7, 0.3
+    k_para, k_perp = 0.7, 0.3
     z = 1.15 + 0.08j
-    value = prepare(hado.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k_parallel, k_perp)(z)
+    value = prepare(hado.MagnetizedColdEM(wp=wp, wc=wc, vd=vd), k_para, k_perp)(z)
 
-    wd = z - k_parallel * vd
+    wd = z - k_para * vd
     q = wp**2 / (wc**2 - wd**2)
-    vperp_drift = k_perp * vd
+    k_perp_vd = k_perp * vd
     expected = np.array(
         [
-            [wd**2 * q, 1j * wd * wc * q, wd * vperp_drift * q],
-            [-1j * wd * wc * q, wd**2 * q, -1j * wc * vperp_drift * q],
+            [wd**2 * q, 1j * wd * wc * q, wd * k_perp_vd * q],
+            [-1j * wd * wc * q, wd**2 * q, -1j * wc * k_perp_vd * q],
             [
-                wd * vperp_drift * q,
-                1j * wc * vperp_drift * q,
-                -(wp**2 * z**2) / (wd**2) + q * (vperp_drift**2),
+                wd * k_perp_vd * q,
+                1j * wc * k_perp_vd * q,
+                -(wp**2 * z**2) / (wd**2) + q * (k_perp_vd**2),
             ],
         ]
     )

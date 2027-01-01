@@ -111,7 +111,7 @@ def test_ion_beam_instability_seed_and_branch_tracing():
     assert len(branch_k) == 25
     assert np.all(branch_k.converged)
     assert np.all(branch_k.residual < 1e-8)
-    assert np.max(branch_k.wim) > 0.05
+    assert np.max(branch_k.omega_imag) > 0.05
 
     branch_theta = solver.trace(seed, "theta_deg", np.arange(0.1, 89.6, 2.0))
     assert len(branch_theta) == 45
@@ -124,20 +124,20 @@ def electron_anisotropy_solver():
     c = 1.0
     temperature_ratio = 4.67
     s = 4.0
-    beta_parallel = 0.01
+    beta_para = 0.01
     wpe = 1.0
     wce = -wpe / s
-    vea = np.sqrt(beta_parallel / 2.0) / s * c
+    vea = np.sqrt(beta_para / 2.0) / s * c
     vee = vea * np.sqrt(temperature_ratio)
     wpi = wpe / np.sqrt(mass_ratio)
     wci = -wce / mass_ratio
     via = vea / np.sqrt(mass_ratio)
     vie = via
     electron = hado.MagnetizedAnisotropicKineticEM(
-        wp=wpe, wc=wce, vpa=vea, vpe=vee, n_max=20
+        wp=wpe, wc=wce, vt_para=vea, vt_perp=vee, n_max=20
     )
     ion = hado.MagnetizedAnisotropicKineticEM(
-        wp=wpi, wc=wci, vpa=via, vpe=vie, n_max=20
+        wp=wpi, wc=wci, vt_para=via, vt_perp=vie, n_max=20
     )
     return hado.ElectromagneticSolver(
         [electron, ion],
@@ -221,7 +221,7 @@ def test_electromagnetic_dispersion_tensor_identity():
     normalized_wave = wave.normalized(solver.normalization)
     total = z**2 * np.eye(3) + species.prepare(normalized_wave, solver.normalization)(z)
     kx = normalized_wave.k_perp
-    kz = normalized_wave.k_parallel
+    kz = normalized_wave.k_para
     projection = np.array(
         [[kz**2, 0.0, -kx * kz], [0.0, kx**2 + kz**2, 0.0], [-kx * kz, 0.0, kx**2]]
     )

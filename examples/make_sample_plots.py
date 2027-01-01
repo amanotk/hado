@@ -45,13 +45,13 @@ def make_langmuir_plot() -> Path:
         raise RuntimeError("Langmuir branch did not converge at every point")
 
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
-    axes[0].plot(branch.values, branch.wre, color="tab:blue", lw=2)
+    axes[0].plot(branch.values, branch.omega_real, color="tab:blue", lw=2)
     axes[0].set_xlabel(r"$k\,\lambda_D$ / normalized $k$")
     axes[0].set_ylabel(r"$\mathrm{Re}(\omega/\omega_0)$")
     axes[0].set_title("Langmuir wave: real frequency")
     axes[0].grid(True)
 
-    axes[1].plot(branch.values, branch.wim, color="tab:red", lw=2)
+    axes[1].plot(branch.values, branch.omega_imag, color="tab:red", lw=2)
     axes[1].axhline(0.0, color="black", lw=0.8)
     axes[1].set_xlabel(r"$k\,\lambda_D$ / normalized $k$")
     axes[1].set_ylabel(r"$\mathrm{Im}(\omega/\omega_0)$")
@@ -95,26 +95,28 @@ def make_ion_beam_plot() -> Path:
         raise RuntimeError("Ion-beam branch did not converge at every point")
 
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.2))
-    axes[0, 0].plot(branch_k.values, branch_k.wre, color="tab:blue", lw=2)
+    axes[0, 0].plot(branch_k.values, branch_k.omega_real, color="tab:blue", lw=2)
     axes[0, 0].set_xlabel(r"normalized $k$")
     axes[0, 0].set_ylabel(r"$\mathrm{Re}(\omega/\omega_0)$")
     axes[0, 0].set_title(r"Branch vs $k$ ($\theta=0.1^\circ$)")
     axes[0, 0].grid(True)
 
-    axes[0, 1].plot(branch_k.values, branch_k.wim, color="tab:red", lw=2)
+    axes[0, 1].plot(branch_k.values, branch_k.omega_imag, color="tab:red", lw=2)
     axes[0, 1].axhline(0.0, color="black", lw=0.8)
     axes[0, 1].set_xlabel(r"normalized $k$")
     axes[0, 1].set_ylabel(r"$\mathrm{Im}(\omega/\omega_0)$")
     axes[0, 1].set_title(r"Growth rate vs $k$ ($\theta=0.1^\circ$)")
     axes[0, 1].grid(True)
 
-    axes[1, 0].plot(branch_theta.values, branch_theta.wre, color="tab:blue", lw=2)
+    axes[1, 0].plot(
+        branch_theta.values, branch_theta.omega_real, color="tab:blue", lw=2
+    )
     axes[1, 0].set_xlabel(r"$\theta$ [deg]")
     axes[1, 0].set_ylabel(r"$\mathrm{Re}(\omega/\omega_0)$")
     axes[1, 0].set_title(r"Branch vs $\theta$ ($k=0.1$)")
     axes[1, 0].grid(True)
 
-    axes[1, 1].plot(branch_theta.values, branch_theta.wim, color="tab:red", lw=2)
+    axes[1, 1].plot(branch_theta.values, branch_theta.omega_imag, color="tab:red", lw=2)
     axes[1, 1].axhline(0.0, color="black", lw=0.8)
     axes[1, 1].set_xlabel(r"$\theta$ [deg]")
     axes[1, 1].set_ylabel(r"$\mathrm{Im}(\omega/\omega_0)$")
@@ -134,20 +136,20 @@ def make_anisotropy_plot() -> Path:
     c = 1.0
     temperature_ratio = 4.67
     s = 4.0
-    beta_parallel = 0.01
+    beta_para = 0.01
     wpe = 1.0
     wce = -wpe / s
-    vea = np.sqrt(beta_parallel / 2.0) / s * c
+    vea = np.sqrt(beta_para / 2.0) / s * c
     vee = vea * np.sqrt(temperature_ratio)
     wpi = wpe / np.sqrt(mass_ratio)
     wci = -wce / mass_ratio
     via = vea / np.sqrt(mass_ratio)
     vie = via
     electron = hado.MagnetizedAnisotropicKineticEM(
-        wp=wpe, wc=wce, vpa=vea, vpe=vee, n_max=20
+        wp=wpe, wc=wce, vt_para=vea, vt_perp=vee, n_max=20
     )
     ion = hado.MagnetizedAnisotropicKineticEM(
-        wp=wpi, wc=wci, vpa=via, vpe=vie, n_max=20
+        wp=wpi, wc=wci, vt_para=via, vt_perp=vie, n_max=20
     )
     solver = hado.ElectromagneticSolver(
         [electron, ion],
@@ -190,13 +192,17 @@ def make_anisotropy_plot() -> Path:
         raise RuntimeError("Anisotropy oblique branch did not converge")
 
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.2))
-    axes[0, 0].plot(branch_oblique.values, branch_oblique.wre, color="tab:blue", lw=2)
+    axes[0, 0].plot(
+        branch_oblique.values, branch_oblique.omega_real, color="tab:blue", lw=2
+    )
     axes[0, 0].set_xlabel(r"$\theta$ [deg]")
     axes[0, 0].set_ylabel(r"$\mathrm{Re}(\omega/\omega_0)$")
     axes[0, 0].set_title(r"Branch vs $\theta$ ($k=2.5$)")
     axes[0, 0].grid(True)
 
-    axes[0, 1].plot(branch_oblique.values, branch_oblique.wim, color="tab:red", lw=2)
+    axes[0, 1].plot(
+        branch_oblique.values, branch_oblique.omega_imag, color="tab:red", lw=2
+    )
     axes[0, 1].axhline(0.0, color="black", lw=0.8)
     axes[0, 1].set_xlabel(r"$\theta$ [deg]")
     axes[0, 1].set_ylabel(r"$\mathrm{Im}(\omega/\omega_0)$")
@@ -207,14 +213,14 @@ def make_anisotropy_plot() -> Path:
         branch = branches_k[angle]
         axes[1, 0].plot(
             branch.values,
-            branch.wre,
+            branch.omega_real,
             lw=1.8,
             color=color,
             label=rf"$\theta={angle:.0f}^\circ$",
         )
         axes[1, 1].plot(
             branch.values,
-            branch.wim,
+            branch.omega_imag,
             lw=1.8,
             color=color,
             label=rf"$\theta={angle:.0f}^\circ$",
